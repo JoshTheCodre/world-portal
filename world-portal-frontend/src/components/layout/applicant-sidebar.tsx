@@ -8,6 +8,7 @@ import { ApplicantNav } from "@/components/layout/applicant-nav";
 import { Button } from "@/components/ui/button";
 import { worldStreetSignIn } from "@/content/applicant";
 import { useApplicantSession } from "@/features/applicant/hooks/use-applicant-session";
+import { PlatformSwitcher } from "@/ws/platform-switcher";
 
 export function ApplicantSidebar() {
   const {
@@ -28,6 +29,11 @@ export function ApplicantSidebar() {
           Applicant Desk
         </span>
       </div>
+
+      <PlatformSwitcher
+        current="embassy"
+        className="mt-6 [--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]"
+      />
 
       <div className="mt-8 flex-1 overflow-y-auto pr-1">
         <ApplicantNav />
