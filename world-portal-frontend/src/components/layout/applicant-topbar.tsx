@@ -37,7 +37,10 @@ export function ApplicantTopbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl backdrop-saturate-150">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-6">
-        <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
+        {/* Below lg there's no sidebar, so the switcher sits in the bar. */}
+        <span className="contents lg:hidden">
+          <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
+        </span>
         {/* Mobile navigation toggle */}
         <div className="flex items-center gap-3 lg:hidden">
           <Drawer open={open} onOpenChange={setOpen} direction="left">
