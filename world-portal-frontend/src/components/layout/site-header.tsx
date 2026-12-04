@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlatformSwitcher } from "@/ws/platform-switcher";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -55,7 +56,10 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
         )}
       >
         <div className="relative mx-auto flex h-[72px] max-w-[1420px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-12">
-          <Logo markClassName="h-11 sm:h-14" className="shrink-0" />
+          <div className="flex shrink-0 items-center gap-1 text-white">
+            <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
+            <Logo markClassName="h-11 sm:h-14" className="shrink-0" />
+          </div>
 
           <nav
             aria-label="Main"

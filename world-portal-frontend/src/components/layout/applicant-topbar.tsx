@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlatformSwitcher } from "@/ws/platform-switcher";
 import Link from "next/link";
 import { ArrowUpRight, LogOut, Menu, ShoppingBag, Sparkles, User, X } from "lucide-react";
 
@@ -36,6 +37,7 @@ export function ApplicantTopbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl backdrop-saturate-150">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-6">
+        <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
         {/* Mobile navigation toggle */}
         <div className="flex items-center gap-3 lg:hidden">
           <Drawer open={open} onOpenChange={setOpen} direction="left">
