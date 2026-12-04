@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 import { ThemeToggle } from "@/components/common/theme-toggle";
-import { Logo } from "@/components/common/logo";
+import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos";
 import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/navigation";
 import { hero } from "@/content/landing";
@@ -58,7 +58,15 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
         <div className="relative mx-auto flex h-[72px] max-w-[1420px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-12">
           <div className="flex shrink-0 items-center gap-1 text-white">
             <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
-            <Logo markClassName="h-11 sm:h-14" className="shrink-0" />
+            {/* The swoosh at bar size + the name, like every platform's bar: the full lockup dwarfed the switcher. */}
+            <Link href="/" className="ml-2 flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a data URI */}
+              <img src={WS_PLATFORM_LOGOS.embassy} alt="" className="h-[30px] w-auto" />
+              <span className="flex flex-col leading-none">
+                <span className="text-[18px] font-extrabold tracking-[0.02em]">E-EMBASSY</span>
+                <span className="mt-[3px] text-[10.5px] font-semibold text-white/60">by WorldStreet</span>
+              </span>
+            </Link>
           </div>
 
           <nav
