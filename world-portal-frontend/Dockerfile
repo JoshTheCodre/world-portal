@@ -16,9 +16,14 @@ RUN pnpm install --frozen-lockfile
 FROM base AS builder
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time, so
 # they have to arrive as build args — setting them at runtime does nothing.
+# Every key in clientSchema (src/config/env.ts) must be listed here; a unit
+# test (src/config/__tests__/dockerfile.test.ts) fails when one is missing.
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_GA_ID
+ARG NEXT_PUBLIC_WORLDSPACE_URL
+# "true" opens flight booking (ADR 0018); unset or "false" keeps it "coming soon".
+ARG NEXT_PUBLIC_FLIGHTS_ENABLED
 # WorldStreet sign-in (shared Clerk instance). CLERK_SECRET_KEY is runtime-only.
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL
@@ -27,6 +32,8 @@ ARG NEXT_PUBLIC_WORLDSTREET_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID \
+    NEXT_PUBLIC_WORLDSPACE_URL=$NEXT_PUBLIC_WORLDSPACE_URL \
+    NEXT_PUBLIC_FLIGHTS_ENABLED=$NEXT_PUBLIC_FLIGHTS_ENABLED \
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY \
     NEXT_PUBLIC_CLERK_SIGN_IN_URL=$NEXT_PUBLIC_CLERK_SIGN_IN_URL \
     NEXT_PUBLIC_CLERK_SIGN_UP_URL=$NEXT_PUBLIC_CLERK_SIGN_UP_URL \
