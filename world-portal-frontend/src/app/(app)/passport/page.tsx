@@ -1,10 +1,8 @@
-import Link from "next/link";
+import { Check, ShieldCheck, Sparkles } from "lucide-react";
 
-import { ArrowLeft, Check, ShieldCheck, Sparkles } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { PassportForm } from "@/features/passport/components/passport-form";
 import { buildMetadata } from "@/lib/seo";
@@ -44,28 +42,14 @@ const steps = [
 
 export default function PassportPage() {
   return (
-    <Section spacing="md">
+    <Section spacing="page">
       <Container className="max-w-5xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink-900"
-        >
-          <ArrowLeft className="size-4" />
-          Back to E-Embassy
-        </Link>
-
-        <div className="mt-6 max-w-3xl">
-          <Badge variant="eyebrow" dot className="mb-4">
-            Official Passport Processing
-          </Badge>
-          <h1 className="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink-900 sm:text-[42px]">
-            Get your passport{" "}
-            <span className="heading-serif font-normal">processed stress-free.</span>
-          </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-            Complete the official e-Passport application form below.
-          </p>
-        </div>
+        <PageHeader
+          crumb="Passport"
+          lead="Get your passport"
+          accent="processed stress-free."
+          body="Complete the official e-Passport application below."
+        />
 
         {/* Passport Application Form - Front and Center */}
         <div id="form" className="mt-8">

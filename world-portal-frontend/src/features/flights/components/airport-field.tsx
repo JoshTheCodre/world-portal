@@ -14,6 +14,17 @@ import { cn } from "@/lib/utils";
 const label = (p: Place) => `${p.city ?? p.name} (${p.iataCode})`;
 
 /**
+ * What each code was last shown as ("Lagos (LOS)"), so a code set from
+ * outside the field (Swap, a popular route) still reads as a place.
+ */
+const shownAs = new Map<string, string>();
+
+/** Teach the field how to show a code it hasn't been picked from. */
+export function rememberPlace(code: string, city: string) {
+  shownAs.set(code, `${city} (${code})`);
+}
+
+/**
  * A city/airport picker: type two letters, choose from the suggestions.
  * The form only ever receives a 3-letter code; what's typed is just a search.
  */
@@ -24,6 +35,7 @@ export function AirportField({
   placeholder,
   invalid,
   describedBy,
+  className,
 }: {
   id: string;
   /** The chosen IATA code, or "". */
@@ -32,8 +44,11 @@ export function AirportField({
   placeholder: string;
   invalid?: boolean;
   describedBy?: string;
+  /** For the input itself, e.g. borderless inside a joined box. */
+  className?: string;
 }) {
-  const [text, setText] = React.useState(value);
+  const [text, setText] = React.useState(() => shownAs.get(value) ?? value);
+  const [shownCode, setShownCode] = React.useState(value);
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(0);
   const query = useDebounce(text, 250);
@@ -41,8 +56,17 @@ export function AirportField({
   const options = places.data ?? [];
   const listId = `${id}-list`;
 
+  // A code set from outside (Swap, a popular route): show that place. Typing
+  // clears the code to "", which leaves what is being typed alone.
+  if (value !== shownCode) {
+    setShownCode(value);
+    if (value) setText(shownAs.get(value) ?? value);
+  }
+
   const choose = (place: Place) => {
+    shownAs.set(place.iataCode, label(place));
     setText(label(place));
+    setShownCode(place.iataCode);
     onChange(place.iataCode);
     setOpen(false);
   };
@@ -60,6 +84,7 @@ export function AirportField({
         }
         aria-invalid={invalid}
         aria-describedby={describedBy}
+        className={className}
         autoComplete="off"
         placeholder={placeholder}
         value={text}

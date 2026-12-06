@@ -10,11 +10,10 @@ export const flights = {
     description:
       "Search flights across Nigeria and the world, pay from your WorldStreet wallet, and get your booking code by email.",
   },
+  /** One line over the photo; the promises under the search say the rest. */
   hero: {
-    eyebrow: "Flights",
     lead: "Book your flight,",
     accent: "paid from your wallet.",
-    body: "Local and international flights at the airlines' own fares. Pay in US dollars from your WorldStreet wallet; if the airline can't issue your ticket, the money goes straight back.",
   },
   /** The flights step in the trip planner (/start), once flights are open. */
   planner: {
@@ -47,8 +46,81 @@ export const flights = {
       first: "First",
     },
     search: "Search flights",
+    searchShort: "Search",
     searching: "Starting search",
     noMatches: "No airports match that.",
+    tripType: "Trip type",
+    addReturn: "Add a return",
+    /** The one picker for who is flying and in which cabin. */
+    travellers: "Travellers and cabin",
+    travellersDone: "Done",
+    adultsHint: "12 and over",
+    childrenHint: "2 to 11",
+    infantsHint: "Under 2, on a lap",
+    childrenAges: "Children's ages on the day they fly",
+    add: (who: string) => `Add ${who}`,
+    remove: (who: string) => `Remove ${who}`,
+    who: { adults: "an adult", children: "a child", infants: "an infant" },
+  },
+  /** What sits under the search before anything is searched. */
+  landing: {
+    trustLabel: "Why book flights here",
+    trust: {
+      wallet: {
+        title: "Pay from your wallet",
+        body: "Prices in US dollars, paid straight from your WorldStreet Dollar Account.",
+      },
+      refund: {
+        title: "Your money back if it isn't ticketed",
+        body: "If the airline can't issue your ticket, the full amount goes back to your wallet.",
+      },
+      rules: {
+        title: "Know what you're buying",
+        body: "See the stops, bags and fare rules we have for each flight before you pay.",
+      },
+    },
+    routesLead: "Popular",
+    routesAccent: "routes",
+    routesBody: "Pick a route, then choose your dates.",
+    route: (from: string, to: string) => `Search flights from ${from} to ${to}`,
+    routes: [
+      { from: "LOS", fromCity: "Lagos", to: "ABV", toCity: "Abuja" },
+      { from: "LOS", fromCity: "Lagos", to: "PHC", toCity: "Port Harcourt" },
+      { from: "LOS", fromCity: "Lagos", to: "ACC", toCity: "Accra" },
+      { from: "LOS", fromCity: "Lagos", to: "LHR", toCity: "London" },
+      { from: "LOS", fromCity: "Lagos", to: "DXB", toCity: "Dubai" },
+      { from: "LOS", fromCity: "Lagos", to: "JNB", toCity: "Johannesburg" },
+      { from: "ABV", fromCity: "Abuja", to: "LHR", toCity: "London" },
+      { from: "LOS", fromCity: "Lagos", to: "JFK", toCity: "New York" },
+    ],
+    faqLead: "Flights,",
+    faqAccent: "answered.",
+    faq: [
+      {
+        q: "How do I pay for a flight?",
+        a: "From your WorldStreet Dollar Account, in US dollars. The price you see already includes our fee, with an estimate in naira beside it.",
+      },
+      {
+        q: "What if the airline can't issue my ticket?",
+        a: "The full amount goes straight back to your WorldStreet wallet. Your booking page shows each step, and we email you when it's done.",
+      },
+      {
+        q: "How long is a price held?",
+        a: "When you open a flight we hold its price for 15 minutes while you fill in the travellers. If it runs out, get a new price; what you typed stays.",
+      },
+      {
+        q: "Can I see bags and fare rules before I pay?",
+        a: "Yes. Open Details on any flight to see each leg, the checked bag and the refund and change rules the airline shares. Where a rule isn't listed, we say so.",
+      },
+      {
+        q: "Can I change or cancel a ticket?",
+        a: "Not on the site yet. Contact us if your plans change and we'll help with the airline.",
+      },
+      {
+        q: "What do I need to book?",
+        a: "Your WorldStreet account, each traveller's passport details, and a passport that is still valid after the trip ends.",
+      },
+    ],
   },
   progress: {
     title: "Asking the airlines",
@@ -89,6 +161,9 @@ export const flights = {
       close: "Close",
     },
     sortBy: "Sort flights",
+    /** Tags on the single cheapest and fastest flight in the list. */
+    tagCheapest: "Cheapest",
+    tagFastest: "Fastest",
     sortCheapest: "Cheapest",
     sortFastest: "Fastest",
     sortEarliest: "Earliest",

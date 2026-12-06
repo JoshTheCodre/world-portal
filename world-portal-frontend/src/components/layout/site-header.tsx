@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { Menu, X } from "lucide-react";
 
@@ -32,6 +33,11 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
   const [open, setOpen] = React.useState(false);
   const [loginModalOpen, setLoginModalOpen] = React.useState(false);
 
+  const pathname = usePathname();
+  // A page link (not a section of the landing page) is "here" on that page.
+  const isCurrent = (href: string) =>
+    !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
+
   const { isAuthenticated } = useApplicantSession();
   const scrolled = useScroll(24);
   const filled = variant === "solid" || scrolled;
@@ -53,7 +59,7 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
         )}
       >
         <div className="relative mx-auto flex h-[72px] max-w-[1420px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-12">
-          <Logo markClassName="h-11 sm:h-14" className="shrink-0" />
+          <Logo markClassName="h-9 sm:h-10 xl:h-11" className="shrink-0" />
 
           <nav
             aria-label="Main"
@@ -67,7 +73,11 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className="inline-flex h-9 items-center rounded-full px-2.5 text-[12.5px] font-medium text-white/85 transition-colors duration-300 hover:bg-white/15 hover:text-white xl:px-3.5 2xl:px-4 2xl:text-[13px]"
+                    aria-current={isCurrent(item.href) ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-9 items-center rounded-full px-2.5 text-[12.5px] font-medium whitespace-nowrap text-white/85 transition-colors duration-300 hover:bg-white/15 hover:text-white xl:px-3 2xl:px-4 2xl:text-[13px]",
+                      "aria-[current=page]:bg-white/15 aria-[current=page]:text-white",
+                    )}
                   >
                     {item.title}
                   </a>
@@ -76,7 +86,7 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
             </ul>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
             <Button
               asChild
               variant="ghost"
@@ -88,7 +98,8 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
               </Link>
             </Button>
 
-            <ThemeToggle className="text-white/90 hover:bg-white/10 hover:text-white" />
+            {/* Icon only on a phone, so the menu button always fits. */}
+            <ThemeToggle className="text-white/90 hover:bg-white/10 hover:text-white max-sm:px-2 max-sm:[&>span]:sr-only" />
             <BasketButton />
             <Button asChild variant="solid" size="md" className="hidden lg:inline-flex">
               <Link href={hero.navCta.href}>{hero.navCta.label}</Link>
@@ -100,9 +111,9 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
               aria-expanded={open}
               aria-controls="mobile-nav"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="text-white xl:hidden"
+              className="grid size-10 shrink-0 place-items-center rounded-full text-white transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none xl:hidden"
             >
-              {open ? <X className="size-7" /> : <Menu className="size-7" />}
+              {open ? <X className="size-6" /> : <Menu className="size-6" />}
             </button>
           </div>
         </div>
@@ -119,7 +130,8 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
                 <a
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-2xl px-4 py-3 text-base font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-current={isCurrent(item.href) ? "page" : undefined}
+                  className="block rounded-2xl px-4 py-3 text-base font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                 >
                   {item.title}
                 </a>

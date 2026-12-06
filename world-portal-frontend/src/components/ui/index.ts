@@ -15,6 +15,7 @@ export * from "./empty-state";
 export * from "./form";
 export * from "./input";
 export * from "./label";
+export * from "./page-header";
 export * from "./popover";
 export * from "./progress";
 export * from "./radio-group";
