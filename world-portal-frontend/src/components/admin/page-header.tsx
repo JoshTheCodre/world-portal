@@ -21,7 +21,7 @@ export function PageHeader({ actions, className, ...heading }: Props) {
         as="h1"
         size="xs"
         {...heading}
-        className="[&_p]:mt-2 [&_p]:text-sm [&_.heading-serif]:not-italic [&_.heading-serif]:font-sans [&_.heading-serif]:font-semibold"
+        className="[&_.heading-serif]:font-sans [&_.heading-serif]:font-semibold [&_.heading-serif]:not-italic [&_p]:mt-2 [&_p]:text-sm"
       />
 
       {actions ? (

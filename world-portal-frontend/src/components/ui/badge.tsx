@@ -13,7 +13,8 @@ const badgeVariants = cva(
     variants: {
       variant: {
         /** White pill with a dot — the eyebrow used above every section heading. */
-        eyebrow: "bg-card text-foreground border border-border/60 shadow-[0_2px_10px_-4px_rgba(12,14,18,0.30)] dark:shadow-none",
+        eyebrow:
+          "border border-border/60 bg-card text-foreground shadow-[0_2px_10px_-4px_rgba(12,14,18,0.30)] dark:shadow-none",
         glass: "glass text-foreground",
         glassDark: "glass-dark text-white",
         solid: "bg-primary text-primary-foreground",
@@ -26,11 +27,11 @@ const badgeVariants = cva(
          * solid fill on every row would shout. Always pair with `dot` and a
          * word, so the colour is never the only signal.
          */
-        softSuccess: "bg-success-wash text-success-text font-medium",
-        softWarning: "bg-warning-wash text-warning-text font-medium",
-        softDestructive: "bg-destructive-wash text-destructive-text font-medium",
-        softInfo: "bg-info-wash text-info-text font-medium",
-        softNeutral: "bg-muted text-muted-foreground font-medium",
+        softSuccess: "bg-success-wash font-medium text-success-text",
+        softWarning: "bg-warning-wash font-medium text-warning-text",
+        softDestructive: "bg-destructive-wash font-medium text-destructive-text",
+        softInfo: "bg-info-wash font-medium text-info-text",
+        softNeutral: "bg-muted font-medium text-muted-foreground",
       },
       size: {
         sm: "h-6 px-2.5 text-[11px]",

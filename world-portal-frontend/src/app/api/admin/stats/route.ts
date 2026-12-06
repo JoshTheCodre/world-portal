@@ -33,7 +33,9 @@ export async function GET() {
     // No per-call fallbacks: one failed collection used to render as a
     // dashboard of zeros. A failure now surfaces as the page's error state.
     const [visaRecords, passportRecords, rawTx] = await Promise.all([
-      backend<BackendVisaApplication[]>("/visa-documentation", { token: session.token }),
+      backend<BackendVisaApplication[]>("/visa-documentation", {
+        token: session.token,
+      }),
       backend<BackendPassportApplication[]>("/passport-application", {
         token: session.token,
       }),
@@ -48,8 +50,14 @@ export async function GET() {
     const outstandingByCurrency = outstandingByCurrencyOf(allApps);
 
     const primaryCurrency = allApps.find((app) => app.currency)?.currency || "NGN";
-    const totalCollected = Object.values(revenueByCurrency).reduce((sum, amt) => sum + amt, 0);
-    const totalOutstanding = Object.values(outstandingByCurrency).reduce((sum, amt) => sum + amt, 0);
+    const totalCollected = Object.values(revenueByCurrency).reduce(
+      (sum, amt) => sum + amt,
+      0,
+    );
+    const totalOutstanding = Object.values(outstandingByCurrency).reduce(
+      (sum, amt) => sum + amt,
+      0,
+    );
 
     const now = Date.now();
     const weekly = Array.from({ length: 7 }, (_, i) => {

@@ -1,12 +1,7 @@
-import { documentsForCategories } from "@/features/agency/catalog";
 import type {
   Agency,
   AgencyAssignment,
-  AgencyCategory,
-  AgencyDocument,
-  AgencyDocumentKind,
   AgencyPayout,
-  AgencyServiceOffering,
   AgencyStaff,
   AgencyUser,
 } from "@/features/agency/types";

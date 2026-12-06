@@ -1,14 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { PlatformSwitcher } from "@/ws/platform-switcher";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { Menu, X } from "lucide-react";
 
 import { ThemeToggle } from "@/components/common/theme-toggle";
-import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos";
 import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/navigation";
 import { hero } from "@/content/landing";
@@ -17,6 +14,8 @@ import { useApplicantSession } from "@/features/applicant/hooks/use-applicant-se
 import { BasketButton } from "@/features/basket/components/basket-button";
 import { useScroll } from "@/hooks/use-scroll";
 import { cn } from "@/lib/utils";
+import { PlatformSwitcher } from "@/ws/platform-switcher";
+import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos";
 
 export type SiteHeaderProps = {
   /**
@@ -31,7 +30,6 @@ export type SiteHeaderProps = {
 };
 
 export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [loginModalOpen, setLoginModalOpen] = React.useState(false);
 
@@ -57,14 +55,25 @@ export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
       >
         <div className="relative mx-auto flex h-[72px] max-w-[1420px] items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-12">
           <div className="flex shrink-0 items-center gap-1 text-white">
-            <PlatformSwitcher current="embassy" variant="bar" className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
+            <PlatformSwitcher
+              current="embassy"
+              variant="bar"
+              className="[--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]"
+            />
             {/* The swoosh at bar size + the name, like every platform's bar: the full lockup dwarfed the switcher. */}
-            <Link href="/" className="ml-2 flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none">
+            <Link
+              href="/"
+              className="ml-2 flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- a data URI */}
               <img src={WS_PLATFORM_LOGOS.embassy} alt="" className="h-[30px] w-auto" />
               <span className="flex flex-col leading-none">
-                <span className="text-[18px] font-extrabold tracking-[0.02em]">E-EMBASSY</span>
-                <span className="mt-[3px] text-[10.5px] font-semibold text-white/60">by WorldStreet</span>
+                <span className="text-[18px] font-extrabold tracking-[0.02em]">
+                  E-EMBASSY
+                </span>
+                <span className="mt-[3px] text-[10.5px] font-semibold text-white/60">
+                  by WorldStreet
+                </span>
               </span>
             </Link>
           </div>

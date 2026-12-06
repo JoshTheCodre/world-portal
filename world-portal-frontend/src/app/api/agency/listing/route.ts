@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 
 import { requireAgencySession } from "@/app/api/agency/_session";
-import { getAgency, updateListing } from "@/server/agency/store";
+import { getAgency, type ListingPatch, updateListing } from "@/server/agency/store";
 import { parseBody } from "@/server/http";
 import { listingPatchSchema } from "@/validations/agency";
 
@@ -70,10 +70,20 @@ export async function PATCH(request: Request) {
   // to have named itself. `AgencyServiceOffering.id` is required downstream.
   const { offerings, ...rest } = body.data;
   const patch = offerings
-    ? { ...rest, offerings: offerings.map((o) => ({ ...o, id: o.id ?? randomUUID(), title: o.title ?? "Service Offering" })) }
+    ? {
+        ...rest,
+        offerings: offerings.map((o) => ({
+          ...o,
+          id: o.id ?? randomUUID(),
+          title: o.title ?? "Service Offering",
+        })),
+      }
     : rest;
 
-  const agency = await updateListing(session.agencyId, patch as any);
+  // The schema lets an offering leave out its description, price, currency,
+  // unit, lead time and capacity, which `AgencyServiceOffering` requires. The
+  // cast is for that gap only; every other field already matches `ListingPatch`.
+  const agency = await updateListing(session.agencyId, patch as ListingPatch);
   if (!agency) {
     return NextResponse.json({ message: "Agency not found" }, { status: 404 });
   }

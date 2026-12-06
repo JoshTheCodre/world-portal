@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
 import { ArrowUpRight, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function ApplicantSidebar() {
               className="group inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               View live site
-              <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
             {isAuthenticated ? (
               <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/50 p-3">
@@ -57,7 +58,7 @@ export function ApplicantSidebar() {
                     {monogram}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold capitalize text-foreground">
+                    <p className="truncate text-[13px] font-semibold text-foreground capitalize">
                       {name}
                     </p>
                     <p className="truncate text-[11px] font-medium text-muted-foreground">
@@ -78,7 +79,9 @@ export function ApplicantSidebar() {
               </div>
             ) : (
               <div className="rounded-xl border border-border/60 bg-muted/50 p-3 text-center">
-                <p className="text-[12px] font-medium text-muted-foreground">Guest User</p>
+                <p className="text-[12px] font-medium text-muted-foreground">
+                  Guest User
+                </p>
               </div>
             )}
           </div>

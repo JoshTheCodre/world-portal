@@ -1,11 +1,11 @@
 "use client";
 
 import { useTheme } from "next-themes";
+
 import { Monitor, Moon, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/use-mounted";
-
 import { cn } from "@/lib/utils";
 
 export function ThemeToggle({ className }: { className?: string } = {}) {
@@ -27,8 +27,8 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
       onClick={handleToggle}
       aria-label="Toggle theme"
       className={cn(
-        "gap-2 px-3 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors",
-        className
+        "gap-2 px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+        className,
       )}
     >
       {currentTheme === "light" && (

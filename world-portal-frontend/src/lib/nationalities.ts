@@ -28,7 +28,12 @@ export const nationalities: Nationality[] = [
   { code: "BJ", name: "Beninese", country: "Benin", flag: "🇧🇯" },
   { code: "BT", name: "Bhutanese", country: "Bhutan", flag: "🇧🇹" },
   { code: "BO", name: "Bolivian", country: "Bolivia", flag: "🇧🇴" },
-  { code: "BA", name: "Bosnian / Herzegovinian", country: "Bosnia & Herzegovina", flag: "🇧🇦" },
+  {
+    code: "BA",
+    name: "Bosnian / Herzegovinian",
+    country: "Bosnia & Herzegovina",
+    flag: "🇧🇦",
+  },
   { code: "BW", name: "Motswana / Botswana", country: "Botswana", flag: "🇧🇼" },
   { code: "BR", name: "Brazilian", country: "Brazil", flag: "🇧🇷" },
   { code: "GB", name: "British", country: "United Kingdom", flag: "🇬🇧" },
@@ -40,7 +45,12 @@ export const nationalities: Nationality[] = [
   { code: "CM", name: "Cameroonian", country: "Cameroon", flag: "🇨🇲" },
   { code: "CA", name: "Canadian", country: "Canada", flag: "🇨🇦" },
   { code: "CV", name: "Cape Verdean", country: "Cape Verde", flag: "🇨🇻" },
-  { code: "CF", name: "Central African", country: "Central African Republic", flag: "🇨🇫" },
+  {
+    code: "CF",
+    name: "Central African",
+    country: "Central African Republic",
+    flag: "🇨🇫",
+  },
   { code: "TD", name: "Chadian", country: "Chad", flag: "🇹🇩" },
   { code: "CL", name: "Chilean", country: "Chile", flag: "🇨🇱" },
   { code: "CN", name: "Chinese", country: "China", flag: "🇨🇳" },
@@ -57,7 +67,12 @@ export const nationalities: Nationality[] = [
   { code: "DK", name: "Danish", country: "Denmark", flag: "🇩🇰" },
   { code: "DJ", name: "Djiboutian", country: "Djibouti", flag: "🇩🇯" },
   { code: "DM", name: "Dominican (Dominica)", country: "Dominica", flag: "🇩🇲" },
-  { code: "DO", name: "Dominican (Dominican Rep.)", country: "Dominican Republic", flag: "🇩🇴" },
+  {
+    code: "DO",
+    name: "Dominican (Dominican Rep.)",
+    country: "Dominican Republic",
+    flag: "🇩🇴",
+  },
   { code: "NL", name: "Dutch", country: "Netherlands", flag: "🇳🇱" },
   { code: "EC", name: "Ecuadorean", country: "Ecuador", flag: "🇪🇨" },
   { code: "EG", name: "Egyptian", country: "Egypt", flag: "🇪🇬" },
@@ -182,7 +197,12 @@ export const nationalities: Nationality[] = [
   { code: "TH", name: "Thai", country: "Thailand", flag: "🇹🇭" },
   { code: "TG", name: "Togolese", country: "Togo", flag: "🇹🇬" },
   { code: "TO", name: "Tongan", country: "Tonga", flag: "🇹🇴" },
-  { code: "TT", name: "Trinidadian / Tobagonian", country: "Trinidad & Tobago", flag: "🇹🇹" },
+  {
+    code: "TT",
+    name: "Trinidadian / Tobagonian",
+    country: "Trinidad & Tobago",
+    flag: "🇹🇹",
+  },
   { code: "TN", name: "Tunisian", country: "Tunisia", flag: "🇹🇳" },
   { code: "TR", name: "Turkish", country: "Turkey", flag: "🇹🇷" },
   { code: "TM", name: "Turkmen", country: "Turkmenistan", flag: "🇹🇲" },
@@ -199,13 +219,15 @@ export const nationalities: Nationality[] = [
   { code: "ZW", name: "Zimbabwean", country: "Zimbabwe", flag: "🇿🇼" },
 ];
 
-export function findNationality(value: string | null | undefined): Nationality | undefined {
+export function findNationality(
+  value: string | null | undefined,
+): Nationality | undefined {
   if (!value) return undefined;
   const lower = value.trim().toLowerCase();
   return nationalities.find(
     (n) =>
       n.name.toLowerCase() === lower ||
       n.country.toLowerCase() === lower ||
-      n.code.toLowerCase() === lower
+      n.code.toLowerCase() === lower,
   );
 }

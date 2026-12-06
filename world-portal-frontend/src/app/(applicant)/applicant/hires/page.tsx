@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+
 import {
   Building2,
   Calendar,
   CheckCircle2,
   Clock,
-  Eye,
   Globe,
   Mail,
   MapPin,
@@ -117,17 +117,26 @@ export default function ApplicantHiresPage() {
   const [loginModalOpen, setLoginModalOpen] = React.useState(false);
   const [bookings, setBookings] = React.useState<HiredBookingRecord[]>([]);
   const [loading, setLoading] = React.useState(false);
-  const [selectedBooking, setSelectedBooking] = React.useState<HiredBookingRecord | null>(null);
+  const [selectedBooking, setSelectedBooking] =
+    React.useState<HiredBookingRecord | null>(null);
 
   // Search & Filter state
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("ALL");
   const debouncedSearch = useDebounce(search, 250);
 
-  const fetchBookings = React.useCallback(() => {
-    if (!mounted || !isAuthenticated) return;
+  const canFetch = mounted && isAuthenticated;
 
-    setLoading(true);
+  // The skeleton goes up the moment a fetch is due. Set while rendering (React's
+  // "adjust state when a prop changes"), never synchronously in the effect.
+  const [fetchDue, setFetchDue] = React.useState(false);
+  if (canFetch !== fetchDue) {
+    setFetchDue(canFetch);
+    if (canFetch) setLoading(true);
+  }
+
+  React.useEffect(() => {
+    if (!canFetch) return;
 
     // Whose records these are comes from the WorldStreet session.
     fetch("/api/me/hires")
@@ -141,11 +150,7 @@ export default function ApplicantHiresPage() {
       })
       .catch(() => setBookings([]))
       .finally(() => setLoading(false));
-  }, [mounted, isAuthenticated]);
-
-  React.useEffect(() => {
-    fetchBookings();
-  }, [fetchBookings]);
+  }, [canFetch]);
 
   const stats = React.useMemo(() => {
     const totalHires = bookings.length;
@@ -154,7 +159,7 @@ export default function ApplicantHiresPage() {
     const pending = bookings.filter((b) => b.status === "REQUESTED").length;
     const totalSpent = bookings.reduce(
       (sum, b) => sum + (parseFloat(String(b.totalAmount)) || 0),
-      0
+      0,
     );
 
     return { totalHires, confirmed, completed, pending, totalSpent };
@@ -185,14 +190,19 @@ export default function ApplicantHiresPage() {
   return (
     <div className="flex flex-col gap-8">
       {/* Admin-Style Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <PageHeader
           lead="Hired Professionals &"
           accent="Destination Roster"
           body="Inspect verified drivers, personal security, tour guides, and interpreters booked for your travel itineraries."
         />
 
-        <Button asChild variant="primary" size="md" className="shrink-0 self-start sm:self-auto">
+        <Button
+          asChild
+          variant="primary"
+          size="md"
+          className="shrink-0 self-start sm:self-auto"
+        >
           <Link href="/hire">
             <Plus className="mr-1.5 size-4" /> Book New Specialist
           </Link>
@@ -200,17 +210,23 @@ export default function ApplicantHiresPage() {
       </div>
 
       {!isAuthenticated ? (
-        <Card variant="solid" radius="lg" padding="none" className="p-12 text-center space-y-4 border border-border">
+        <Card
+          variant="solid"
+          radius="lg"
+          padding="none"
+          className="space-y-4 border border-border p-12 text-center"
+        >
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
             <ShieldCheck className="size-7" />
           </div>
           <h2 className="text-[22px] font-semibold text-ink-900">
             Sign in to view your hired professionals
           </h2>
-          <p className="text-[14px] text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Access your active pro bookings, view travel timelines, check confirmation status, and manage destination services.
+          <p className="mx-auto max-w-md text-[14px] leading-relaxed text-muted-foreground">
+            Access your active pro bookings, view travel timelines, check confirmation
+            status, and manage destination services.
           </p>
-          <div className="pt-2 flex justify-center">
+          <div className="flex justify-center pt-2">
             <Button
               variant="primary"
               size="md"
@@ -252,14 +268,15 @@ export default function ApplicantHiresPage() {
           </div>
 
           {/* Master Ledger */}
-          <Card variant="solid" radius="lg" padding="none" className="p-5 gap-0">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+          <Card variant="solid" radius="lg" padding="none" className="gap-0 p-5">
+            <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
               <div>
                 <CardTitle className="text-base font-semibold text-ink-900">
                   Destination Hires Roster
                 </CardTitle>
-                <CardDescription className="text-[13px] mt-0.5">
-                  Filter and inspect all private specialists assigned to your travel files.
+                <CardDescription className="mt-0.5 text-[13px]">
+                  Filter and inspect all private specialists assigned to your travel
+                  files.
                 </CardDescription>
               </div>
 
@@ -308,7 +325,9 @@ export default function ApplicantHiresPage() {
                 {filteredBookings.map((booking) => {
                   const proName = booking.professional?.name || "Private Specialist";
                   const proTitle =
-                    booking.professional?.title || booking.professional?.category || "Hire Booking";
+                    booking.professional?.title ||
+                    booking.professional?.category ||
+                    "Hire Booking";
                   const amount = parseFloat(String(booking.totalAmount)) || 0;
 
                   return (
@@ -317,8 +336,8 @@ export default function ApplicantHiresPage() {
                         onClick={() => setSelectedBooking(booking)}
                         className="-mx-2 flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-3.5 transition-colors hover:bg-muted/40"
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary font-bold text-xs border border-primary/20">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-xs font-bold text-primary">
                             {getMonogram(proName)}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -326,7 +345,8 @@ export default function ApplicantHiresPage() {
                               {proName}
                             </p>
                             <p className="truncate text-[12.5px] text-muted-foreground">
-                              Ref #{booking.reference} · {proTitle} · {booking.destinationCity}
+                              Ref #{booking.reference} · {proTitle} ·{" "}
+                              {booking.destinationCity}
                             </p>
                           </div>
                         </div>
@@ -364,17 +384,20 @@ export default function ApplicantHiresPage() {
       )}
 
       {/* Booking Inspection Dialog */}
-      <Dialog open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>
+      <Dialog
+        open={!!selectedBooking}
+        onOpenChange={(open) => !open && setSelectedBooking(null)}
+      >
         {selectedBooking && (
-          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
             <DialogHeader className="border-b border-border pb-4">
               <div className="flex items-start gap-4">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-lg shrink-0 border border-primary/20">
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-lg font-bold text-primary">
                   {getMonogram(selectedBooking.professional?.name || "PRO")}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
-                    <DialogTitle className="text-xl font-bold text-ink-900 leading-tight">
+                    <DialogTitle className="text-xl leading-tight font-bold text-ink-900">
                       {selectedBooking.professional?.name || "Private Specialist"}
                     </DialogTitle>
                     <Badge
@@ -388,16 +411,17 @@ export default function ApplicantHiresPage() {
                               : "outline"
                       }
                       size="sm"
-                      className="uppercase text-[11px] tracking-wider shrink-0"
+                      className="shrink-0 text-[11px] tracking-wider uppercase"
                     >
                       {selectedBooking.status}
                     </Badge>
                   </div>
-                  <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                    {selectedBooking.professional?.title || "Destination Professional"} · {selectedBooking.destinationCity}
+                  <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                    {selectedBooking.professional?.title || "Destination Professional"}{" "}
+                    · {selectedBooking.destinationCity}
                   </DialogDescription>
 
-                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Badge variant="muted" size="sm" className="font-mono text-[11px]">
                       Ref #{selectedBooking.reference}
                     </Badge>
@@ -412,42 +436,48 @@ export default function ApplicantHiresPage() {
             </DialogHeader>
 
             <div className="space-y-6 py-2">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-muted/30 p-4 rounded-xl border border-border">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 sm:grid-cols-3">
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Total Amount
                   </span>
-                  <p className="text-lg font-bold text-ink-900 mt-1">
-                    {formatCurrency(parseFloat(String(selectedBooking.totalAmount)), selectedBooking.currency)}
+                  <p className="mt-1 text-lg font-bold text-ink-900">
+                    {formatCurrency(
+                      parseFloat(String(selectedBooking.totalAmount)),
+                      selectedBooking.currency,
+                    )}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Destination City
                   </span>
-                  <p className="text-xs font-medium text-foreground mt-1 flex items-center gap-1">
-                    <MapPin className="size-3.5 text-primary shrink-0" />
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-foreground">
+                    <MapPin className="size-3.5 shrink-0 text-primary" />
                     {selectedBooking.destinationCity}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Schedule Dates
                   </span>
-                  <p className="text-xs font-medium text-foreground mt-1 flex items-center gap-1">
-                    <Calendar className="size-3.5 text-primary shrink-0" />
-                    {formatDate(selectedBooking.startsAt)} – {formatDate(selectedBooking.endsAt)}
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-foreground">
+                    <Calendar className="size-3.5 shrink-0 text-primary" />
+                    {formatDate(selectedBooking.startsAt)} –{" "}
+                    {formatDate(selectedBooking.endsAt)}
                   </p>
                 </div>
               </div>
 
               {/* Staff & Agency Contact Details (Released upon Confirmation) */}
-              {selectedBooking.status === "CONFIRMED" || selectedBooking.status === "COMPLETED" ? (
+              {selectedBooking.status === "CONFIRMED" ||
+              selectedBooking.status === "COMPLETED" ? (
                 <div className="space-y-4">
                   {/* Assigned Staff Contacts */}
-                  {selectedBooking.assignedStaff && selectedBooking.assignedStaff.length > 0 ? (
+                  {selectedBooking.assignedStaff &&
+                  selectedBooking.assignedStaff.length > 0 ? (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                         <UserCheck className="size-3.5 text-primary" />
                         Assigned Specialist & Direct Contact
                       </h4>
@@ -455,25 +485,33 @@ export default function ApplicantHiresPage() {
                         {selectedBooking.assignedStaff.map((staff) => (
                           <div
                             key={staff.id}
-                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3.5"
+                            className="flex flex-col justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3.5 sm:flex-row sm:items-center"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm shrink-0 border border-primary/20">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-bold text-primary">
                                 {getMonogram(staff.name)}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-foreground truncate">
+                                <p className="truncate text-sm font-semibold text-foreground">
                                   {staff.name}
                                 </p>
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {staff.role} {staff.experienceYears ? `· ${staff.experienceYears}y exp` : ""}
+                                <p className="truncate text-xs text-muted-foreground">
+                                  {staff.role}{" "}
+                                  {staff.experienceYears
+                                    ? `· ${staff.experienceYears}y exp`
+                                    : ""}
                                 </p>
                               </div>
                             </div>
 
                             <div className="flex items-center gap-2 pl-13 sm:pl-0">
                               {staff.phone ? (
-                                <Button asChild variant="primary" size="sm" className="h-8 text-xs gap-1.5">
+                                <Button
+                                  asChild
+                                  variant="primary"
+                                  size="sm"
+                                  className="h-8 gap-1.5 text-xs"
+                                >
                                   <a href={`tel:${staff.phone}`}>
                                     <Phone className="size-3.5" />
                                     {staff.phone}
@@ -497,11 +535,11 @@ export default function ApplicantHiresPage() {
                   {/* Agency Direct Contact */}
                   {selectedBooking.agency && (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                         <Building2 className="size-3.5 text-primary" />
                         Agency Support & Office Contact
                       </h4>
-                      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                      <div className="space-y-3 rounded-xl border border-border bg-card p-4">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold text-foreground">
                             {selectedBooking.agency.name}
@@ -511,34 +549,44 @@ export default function ApplicantHiresPage() {
                           </Badge>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                           {selectedBooking.agency.phone && (
                             <a
                               href={`tel:${selectedBooking.agency.phone}`}
-                              className="flex items-center gap-2 text-primary hover:underline bg-muted/30 p-2 rounded-lg"
+                              className="flex items-center gap-2 rounded-lg bg-muted/30 p-2 text-primary hover:underline"
                             >
-                              <Phone className="size-3.5 text-primary shrink-0" />
-                              <span className="truncate">{selectedBooking.agency.phone}</span>
+                              <Phone className="size-3.5 shrink-0 text-primary" />
+                              <span className="truncate">
+                                {selectedBooking.agency.phone}
+                              </span>
                             </a>
                           )}
                           {selectedBooking.agency.email && (
                             <a
                               href={`mailto:${selectedBooking.agency.email}`}
-                              className="flex items-center gap-2 text-primary hover:underline bg-muted/30 p-2 rounded-lg"
+                              className="flex items-center gap-2 rounded-lg bg-muted/30 p-2 text-primary hover:underline"
                             >
-                              <Mail className="size-3.5 text-primary shrink-0" />
-                              <span className="truncate">{selectedBooking.agency.email}</span>
+                              <Mail className="size-3.5 shrink-0 text-primary" />
+                              <span className="truncate">
+                                {selectedBooking.agency.email}
+                              </span>
                             </a>
                           )}
                           {selectedBooking.agency.website && (
                             <a
-                              href={selectedBooking.agency.website.startsWith("http") ? selectedBooking.agency.website : `https://${selectedBooking.agency.website}`}
+                              href={
+                                selectedBooking.agency.website.startsWith("http")
+                                  ? selectedBooking.agency.website
+                                  : `https://${selectedBooking.agency.website}`
+                              }
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center gap-2 text-muted-foreground hover:text-foreground hover:underline bg-muted/30 p-2 rounded-lg sm:col-span-2"
+                              className="flex items-center gap-2 rounded-lg bg-muted/30 p-2 text-muted-foreground hover:text-foreground hover:underline sm:col-span-2"
                             >
-                              <Globe className="size-3.5 text-muted-foreground shrink-0" />
-                              <span className="truncate">{selectedBooking.agency.website}</span>
+                              <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+                              <span className="truncate">
+                                {selectedBooking.agency.website}
+                              </span>
                             </a>
                           )}
                         </div>
@@ -547,22 +595,23 @@ export default function ApplicantHiresPage() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center space-y-1">
+                <div className="space-y-1 rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center">
                   <p className="text-xs font-medium text-foreground">
                     Awaiting Agency Confirmation
                   </p>
-                  <p className="text-[11.5px] text-muted-foreground max-w-sm mx-auto">
-                    Direct phone contacts for your assigned specialist and managing agency will be shown here once your request has been confirmed.
+                  <p className="mx-auto max-w-sm text-[11.5px] text-muted-foreground">
+                    Direct phone contacts for your assigned specialist and managing
+                    agency will be shown here once your request has been confirmed.
                   </p>
                 </div>
               )}
 
               {selectedBooking.notes && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     Booking Request Notes
                   </h4>
-                  <p className="text-xs leading-relaxed text-foreground bg-card p-4 rounded-xl border border-border">
+                  <p className="rounded-xl border border-border bg-card p-4 text-xs leading-relaxed text-foreground">
                     {selectedBooking.notes}
                   </p>
                 </div>
@@ -570,11 +619,11 @@ export default function ApplicantHiresPage() {
 
               {selectedBooking.professional?.bio && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     <Sparkles className="size-3.5 text-primary" />
                     About Professional
                   </h4>
-                  <p className="text-xs leading-relaxed text-foreground bg-card p-4 rounded-xl border border-border">
+                  <p className="rounded-xl border border-border bg-card p-4 text-xs leading-relaxed text-foreground">
                     {selectedBooking.professional.bio}
                   </p>
                 </div>

@@ -1,6 +1,9 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
 
-import { ArrowRight, Luggage } from "lucide-react";
+import { ArrowRight, ChevronDown, Luggage } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +16,8 @@ import {
   nairaEstimate,
   usd,
 } from "@/features/flights/format";
-import type { FlightOffer, Slice } from "@/features/flights/types";
+import { layoverMinutes, placeLabel } from "@/features/flights/results";
+import type { FlightOffer, Segment, Slice } from "@/features/flights/types";
 import { cn, formatCurrency } from "@/lib/utils";
 
 function SliceRow({ slice }: { slice: Slice }) {
@@ -71,9 +75,113 @@ function SliceRow({ slice }: { slice: Slice }) {
   );
 }
 
+const cabinName = (cabin: string | null) =>
+  cabin
+    ? (copy.form.cabins[cabin.toLowerCase() as keyof typeof copy.form.cabins] ?? cabin)
+    : null;
+
+function SegmentRow({ segment, next }: { segment: Segment; next?: Segment }) {
+  const d = copy.results.details;
+  const wait = next ? layoverMinutes(segment.arriveAt, next.departAt) : null;
+  return (
+    <li className="grid gap-1.5">
+      <div className="rounded-xl bg-muted/60 px-3 py-2.5 text-[12.5px]">
+        <p className="font-medium tabular-nums">
+          {localTime(segment.departAt)} {segment.origin.iataCode}
+          <span aria-hidden> → </span>
+          <span className="sr-only"> to </span>
+          {localTime(segment.arriveAt)} {segment.destination.iataCode}
+          {segment.durationMinutes !== null ? (
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              · {duration(segment.durationMinutes)}
+            </span>
+          ) : null}
+        </p>
+        <p className="text-muted-foreground">
+          {[
+            d.flight(segment.carrier, segment.flightNumber),
+            segment.aircraft,
+            cabinName(segment.cabin),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      {next ? (
+        <p className="px-3 text-[11.5px] font-medium text-warning-text">
+          {d.layover(
+            placeLabel(segment.destination.iataCode, segment.destination),
+            duration(wait),
+          )}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+/** Every leg, the bag and the fare rules: what you check before you pay. */
+function OfferDetails({ id, offer }: { id: string; offer: FlightOffer }) {
+  const d = copy.results.details;
+  const { refundable, changeable, estimate } = offer.conditions;
+  return (
+    <div
+      id={id}
+      className="grid gap-5 border-t border-border/70 pt-4 sm:col-span-2 md:grid-cols-[1.6fr_1fr]"
+    >
+      <div className="grid gap-4">
+        {offer.slices.map((slice, i) => (
+          <section key={i} className="grid gap-2">
+            <h4 className="text-[12.5px] font-semibold">
+              {placeLabel(slice.origin.iataCode, slice.origin)}
+              <span aria-hidden> → </span>
+              <span className="sr-only"> to </span>
+              {placeLabel(slice.destination.iataCode, slice.destination)}
+              <span className="font-normal text-muted-foreground">
+                {" "}
+                · {localDate(slice.departAt)}
+              </span>
+            </h4>
+            <ol className="grid gap-2">
+              {slice.segments.map((segment, j) => (
+                <SegmentRow key={j} segment={segment} next={slice.segments[j + 1]} />
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+      <dl className="grid content-start gap-4 text-[12.5px]">
+        <div className="grid gap-1">
+          <dt className="font-semibold">{d.baggage}</dt>
+          <dd className="text-muted-foreground">
+            {offer.bag
+              ? d.checkedBag(
+                  formatCurrency(Number(offer.bag.price), offer.totalCurrency),
+                  offer.bag.estimate,
+                )
+              : d.noCheckedBag}
+          </dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="font-semibold">{d.rules}</dt>
+          <dd className="text-muted-foreground">
+            {d.refunds}: {refundable ?? d.unknownRule}
+          </dd>
+          <dd className="text-muted-foreground">
+            {d.changes}: {changeable ?? d.unknownRule}
+          </dd>
+          {estimate && (refundable || changeable) ? (
+            <dd className="text-[11.5px] text-muted-foreground">{d.estimate}</dd>
+          ) : null}
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /**
  * One flight in the results: times, stops, the bag and fare rules LetsFG knows
- * of, and the price for the whole party.
+ * of, and the price for the whole party. "Details" opens every leg.
  */
 export function OfferCard({
   offer,
@@ -85,6 +193,8 @@ export function OfferCard({
   /** False while prices are stale or not yet set by staff. */
   bookable: boolean;
 }) {
+  const [open, setOpen] = React.useState(false);
+  const detailsId = React.useId();
   // With pricing set, the total includes our fee and is what is charged.
   const total = offer.price
     ? usd(offer.price.total)
@@ -124,6 +234,19 @@ export function OfferCard({
             <SliceRow key={i} slice={slice} />
           ))}
         </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          onClick={() => setOpen((was) => !was)}
+          className="inline-flex items-center gap-1 justify-self-start rounded-md text-[12.5px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {open ? copy.results.details.hide : copy.results.details.show}
+          <ChevronDown
+            className={cn("size-4 transition-transform", open && "rotate-180")}
+            aria-hidden
+          />
+        </button>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
         <div className="sm:text-right">
@@ -151,6 +274,7 @@ export function OfferCard({
           </Button>
         )}
       </div>
+      {open ? <OfferDetails id={detailsId} offer={offer} /> : null}
     </article>
   );
 }

@@ -2,13 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
+
 import {
-  AlertCircle,
   BookUser,
-  Calendar,
   Check,
-  CheckCircle2,
-  Clock,
   Eye,
   FileCheck2,
   Globe,
@@ -16,15 +13,13 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   User,
-  X,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -52,11 +47,11 @@ import {
   statusCopy,
   statusIndex,
 } from "@/features/visa/status";
-import { toAmount } from "@/features/visa/types";
+import { toAmount, type VisaDocumentStatus } from "@/features/visa/types";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useMounted } from "@/hooks/use-mounted";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { PassportStatus } from "@/server/data/backend-types";
+import { type PassportStatus } from "@/server/data/backend-types";
 
 type UnifiedApplication = {
   id: string;
@@ -121,7 +116,8 @@ const passportStatusCopy: Record<
   },
   REJECTED: {
     label: "Rejected",
-    description: "This passport application was not approved. The reason is shown below.",
+    description:
+      "This passport application was not approved. The reason is shown below.",
   },
 };
 
@@ -140,10 +136,18 @@ export default function ApplicantApplicationsPage() {
   const [typeFilter, setTypeFilter] = React.useState("ALL");
   const debouncedSearch = useDebounce(search, 250);
 
-  const fetchApplications = React.useCallback(() => {
-    if (!mounted || !isAuthenticated) return;
+  const canFetch = mounted && isAuthenticated;
 
-    setLoading(true);
+  // The skeleton goes up the moment a fetch is due. Set while rendering (React's
+  // "adjust state when a prop changes"), never synchronously in the effect.
+  const [fetchDue, setFetchDue] = React.useState(false);
+  if (canFetch !== fetchDue) {
+    setFetchDue(canFetch);
+    if (canFetch) setLoading(true);
+  }
+
+  React.useEffect(() => {
+    if (!canFetch) return;
 
     // Whose records these are comes from the WorldStreet session.
     fetch("/api/me/applications")
@@ -157,20 +161,19 @@ export default function ApplicantApplicationsPage() {
       })
       .catch(() => setApplications([]))
       .finally(() => setLoading(false));
-  }, [mounted, isAuthenticated]);
-
-  React.useEffect(() => {
-    fetchApplications();
-  }, [fetchApplications]);
+  }, [canFetch]);
 
   const filteredApplications = React.useMemo(() => {
     return applications.filter((app) => {
-      const appName = `${app.firstName || ""} ${app.lastName || app.surname || ""}`.trim().toLowerCase();
+      const appName = `${app.firstName || ""} ${app.lastName || app.surname || ""}`
+        .trim()
+        .toLowerCase();
       const matchSearch =
         !debouncedSearch ||
         app.applicationNo.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
         appName.includes(debouncedSearch.toLowerCase()) ||
-        (app.targetCountry && app.targetCountry.toLowerCase().includes(debouncedSearch.toLowerCase()));
+        (app.targetCountry &&
+          app.targetCountry.toLowerCase().includes(debouncedSearch.toLowerCase()));
 
       const matchType = typeFilter === "ALL" || app.type === typeFilter;
       return matchSearch && matchType;
@@ -189,14 +192,14 @@ export default function ApplicantApplicationsPage() {
   return (
     <div className="flex flex-col gap-8">
       {/* Admin-Style Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <PageHeader
           lead="My Applications &"
           accent="Document Vault"
           body="View all your active visa documentations and e-Passport applications, track live verification timelines, and review cost evaluations."
         />
 
-        <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+        <div className="flex shrink-0 items-center gap-2.5 self-start sm:self-auto">
           <Button asChild variant="primary" size="md">
             <Link href="/apply">
               <Plus className="mr-1.5 size-4" /> New Visa Application
@@ -211,17 +214,23 @@ export default function ApplicantApplicationsPage() {
       </div>
 
       {!isAuthenticated ? (
-        <Card variant="solid" radius="lg" padding="none" className="p-12 text-center space-y-4 border border-border">
+        <Card
+          variant="solid"
+          radius="lg"
+          padding="none"
+          className="space-y-4 border border-border p-12 text-center"
+        >
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
             <ShieldCheck className="size-7" />
           </div>
           <h2 className="text-[22px] font-semibold text-ink-900">
             Sign in to view your applications
           </h2>
-          <p className="text-[14px] text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Sign in to view all your active visa applications, track verification progression, view officer notes, and download documents.
+          <p className="mx-auto max-w-md text-[14px] leading-relaxed text-muted-foreground">
+            Sign in to view all your active visa applications, track verification
+            progression, view officer notes, and download documents.
           </p>
-          <div className="pt-2 flex justify-center">
+          <div className="flex justify-center pt-2">
             <Button
               variant="primary"
               size="md"
@@ -235,8 +244,8 @@ export default function ApplicantApplicationsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           {/* Controls Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-4 rounded-xl border border-border">
-            <div className="flex items-center gap-3 flex-1">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-3">
               <Input
                 placeholder="Search by ref #, country, or name..."
                 value={search}
@@ -256,8 +265,12 @@ export default function ApplicantApplicationsPage() {
               </Select>
             </div>
 
-            <p className="text-xs text-muted-foreground font-medium">
-              Showing <span className="text-ink-900 font-bold">{filteredApplications.length}</span> application(s)
+            <p className="text-xs font-medium text-muted-foreground">
+              Showing{" "}
+              <span className="font-bold text-ink-900">
+                {filteredApplications.length}
+              </span>{" "}
+              application(s)
             </p>
           </div>
 
@@ -289,10 +302,9 @@ export default function ApplicantApplicationsPage() {
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filteredApplications.map((app) => {
                 const isVisa = app.type === "VISA";
-                const fullName = `${app.firstName || ""} ${app.lastName || app.surname || ""}`.trim();
+                const fullName =
+                  `${app.firstName || ""} ${app.lastName || app.surname || ""}`.trim();
                 const total = parseAmount(app.totalAmount);
-                const paid = parseAmount(app.amountPaid);
-                const due = parseAmount(app.balanceDue);
 
                 return (
                   <Card
@@ -301,17 +313,21 @@ export default function ApplicantApplicationsPage() {
                     radius="lg"
                     padding="none"
                     onClick={() => setSelectedApp(app)}
-                    className="p-5 flex flex-col justify-between cursor-pointer transition-all hover:border-primary/50 hover:shadow-lg hover:-translate-y-0.5 group border border-border"
+                    className="group flex cursor-pointer flex-col justify-between border border-border p-5 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg"
                   >
                     <div>
                       {/* Top Header & Type Badge */}
-                      <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
+                      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
                         <Badge
                           variant={isVisa ? "solid" : "outline"}
                           size="sm"
                           className="flex items-center gap-1.5 font-medium"
                         >
-                          {isVisa ? <Globe className="size-3.5" /> : <BookUser className="size-3.5" />}
+                          {isVisa ? (
+                            <Globe className="size-3.5" />
+                          ) : (
+                            <BookUser className="size-3.5" />
+                          )}
                           {isVisa ? "Visa Documentation" : "e-Passport File"}
                         </Badge>
 
@@ -324,7 +340,7 @@ export default function ApplicantApplicationsPage() {
                                 : "muted"
                           }
                           size="sm"
-                          className="uppercase text-[11px] font-bold tracking-wider"
+                          className="text-[11px] font-bold tracking-wider uppercase"
                         >
                           {app.status.replace("_", " ")}
                         </Badge>
@@ -332,23 +348,23 @@ export default function ApplicantApplicationsPage() {
 
                       {/* Main Title & Ref */}
                       <div className="mt-4 space-y-1">
-                        <span className="font-mono text-xs font-bold text-muted-foreground tracking-wider uppercase block">
+                        <span className="block font-mono text-xs font-bold tracking-wider text-muted-foreground uppercase">
                           Ref #{app.applicationNo}
                         </span>
-                        <h3 className="text-lg font-bold text-ink-900 group-hover:text-primary transition-colors leading-tight">
+                        <h3 className="text-lg leading-tight font-bold text-ink-900 transition-colors group-hover:text-primary">
                           {isVisa
                             ? app.targetCountry || "Visa Application"
                             : `Passport (${app.passportCategory || "Standard"})`}
                         </h3>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                          <User className="size-3.5 text-primary shrink-0" />
+                        <p className="flex items-center gap-1.5 pt-0.5 text-xs text-muted-foreground">
+                          <User className="size-3.5 shrink-0 text-primary" />
                           {fullName}
                         </p>
                       </div>
 
                       {/* Financial / Summary Metadata */}
-                      <div className="mt-4 p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1.5 text-xs">
-                        <div className="flex justify-between items-center text-muted-foreground">
+                      <div className="mt-4 space-y-1.5 rounded-xl border border-border/60 bg-muted/40 p-3 text-xs">
+                        <div className="flex items-center justify-between text-muted-foreground">
                           <span>Processing Fee</span>
                           <span className="font-mono font-semibold text-foreground">
                             {total === null
@@ -357,10 +373,12 @@ export default function ApplicantApplicationsPage() {
                           </span>
                         </div>
                         {app.paymentStatus && (
-                          <div className="flex justify-between items-center text-muted-foreground pt-1 border-t border-border/40">
+                          <div className="flex items-center justify-between border-t border-border/40 pt-1 text-muted-foreground">
                             <span>Payment Status</span>
                             <span className="font-semibold text-primary">
-                              {paymentStatusCopy[app.paymentStatus as keyof typeof paymentStatusCopy] || app.paymentStatus}
+                              {paymentStatusCopy[
+                                app.paymentStatus as keyof typeof paymentStatusCopy
+                              ] || app.paymentStatus}
                             </span>
                           </div>
                         )}
@@ -368,11 +386,11 @@ export default function ApplicantApplicationsPage() {
                     </div>
 
                     {/* Card Footer Action CTA */}
-                    <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-semibold text-primary">
+                    <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-semibold text-primary">
                       <span className="flex items-center gap-1.5">
                         <Eye className="size-4" /> Click to inspect status & details
                       </span>
-                      <span className="text-[11px] text-muted-foreground font-normal">
+                      <span className="text-[11px] font-normal text-muted-foreground">
                         {formatDate(app.createdAt)}
                       </span>
                     </div>
@@ -385,27 +403,33 @@ export default function ApplicantApplicationsPage() {
       )}
 
       {/* Application Detail Inspection Dialog */}
-      <Dialog open={!!selectedApp} onOpenChange={(open) => !open && setSelectedApp(null)}>
+      <Dialog
+        open={!!selectedApp}
+        onOpenChange={(open) => !open && setSelectedApp(null)}
+      >
         {selectedApp && (
-          <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
+          <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
             <DialogHeader className="border-b border-border pb-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <Badge variant="solid" size="sm">
-                      {selectedApp.type === "VISA" ? "Visa Documentation" : "e-Passport File"}
+                      {selectedApp.type === "VISA"
+                        ? "Visa Documentation"
+                        : "e-Passport File"}
                     </Badge>
                     <span className="font-mono text-xs font-bold text-muted-foreground">
                       #{selectedApp.applicationNo}
                     </span>
                   </div>
-                  <DialogTitle className="text-2xl font-bold text-ink-900 mt-1">
+                  <DialogTitle className="mt-1 text-2xl font-bold text-ink-900">
                     {selectedApp.type === "VISA"
                       ? `${selectedApp.targetCountry} Visa Application`
                       : `Nigeria e-Passport (${selectedApp.passportCategory || "Standard"})`}
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                    Applicant: {selectedApp.firstName} {selectedApp.lastName || selectedApp.surname} · {selectedApp.email}
+                  <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                    Applicant: {selectedApp.firstName}{" "}
+                    {selectedApp.lastName || selectedApp.surname} · {selectedApp.email}
                   </DialogDescription>
                 </div>
 
@@ -418,7 +442,7 @@ export default function ApplicantApplicationsPage() {
                         : "muted"
                   }
                   size="lg"
-                  className="uppercase text-xs tracking-wider"
+                  className="text-xs tracking-wider uppercase"
                 >
                   {selectedApp.status.replace("_", " ")}
                 </Badge>
@@ -428,13 +452,13 @@ export default function ApplicantApplicationsPage() {
             <div className="space-y-6 py-2">
               {/* Progress Flow */}
               {selectedApp.type === "VISA" ? (
-                <div className="bg-card p-5 rounded-2xl border border-border space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                  <h4 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                     Verification & Processing Progression
                   </h4>
                   <ol className="grid gap-0">
                     {STATUS_FLOW.map((st, i) => {
-                      const cur = statusIndex(selectedApp.status as any);
+                      const cur = statusIndex(selectedApp.status as VisaDocumentStatus);
                       const done = i < cur;
                       const active = i === cur;
                       const last = i === STATUS_FLOW.length - 1;
@@ -445,7 +469,7 @@ export default function ApplicantApplicationsPage() {
                             <span
                               className={cn(
                                 "absolute top-7 left-[13px] h-[calc(100%-1.75rem)] w-px",
-                                done ? "bg-success" : "bg-border"
+                                done ? "bg-success" : "bg-border",
                               )}
                             />
                           )}
@@ -453,17 +477,24 @@ export default function ApplicantApplicationsPage() {
                             className={cn(
                               "z-10 grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
                               done && "bg-success text-success-foreground",
-                              active && "bg-primary text-primary-foreground ring-4 ring-primary/30",
-                              !done && !active && "bg-secondary text-muted-foreground"
+                              active &&
+                                "bg-primary text-primary-foreground ring-4 ring-primary/30",
+                              !done && !active && "bg-secondary text-muted-foreground",
                             )}
                           >
-                            {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                            {done ? (
+                              <Check className="size-3.5" strokeWidth={3} />
+                            ) : (
+                              i + 1
+                            )}
                           </span>
                           <div className="pt-0.5">
                             <p
                               className={cn(
                                 "text-[14px] font-semibold",
-                                active || done ? "text-ink-900" : "text-muted-foreground"
+                                active || done
+                                  ? "text-ink-900"
+                                  : "text-muted-foreground",
                               )}
                             >
                               {statusCopy[st].label}
@@ -478,13 +509,15 @@ export default function ApplicantApplicationsPage() {
                   </ol>
                 </div>
               ) : (
-                <div className="bg-[#111625]/40 dark:bg-card p-5 rounded-2xl border border-border space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="space-y-4 rounded-2xl border border-border bg-[#111625]/40 p-5 dark:bg-card">
+                  <h4 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                     e-Passport Processing Timeline
                   </h4>
                   <ol className="grid gap-0">
                     {PASSPORT_STATUS_FLOW.map((st, i) => {
-                      const cur = PASSPORT_STATUS_FLOW.indexOf(selectedApp.status as PassportStatus);
+                      const cur = PASSPORT_STATUS_FLOW.indexOf(
+                        selectedApp.status as PassportStatus,
+                      );
                       const done = i < cur;
                       const active = i === cur;
                       const last = i === PASSPORT_STATUS_FLOW.length - 1;
@@ -495,7 +528,7 @@ export default function ApplicantApplicationsPage() {
                             <span
                               className={cn(
                                 "absolute top-7 left-[13px] h-[calc(100%-1.75rem)] w-px",
-                                done ? "bg-success" : "bg-border"
+                                done ? "bg-success" : "bg-border",
                               )}
                             />
                           )}
@@ -503,17 +536,24 @@ export default function ApplicantApplicationsPage() {
                             className={cn(
                               "z-10 grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
                               done && "bg-success text-success-foreground",
-                              active && "bg-primary text-primary-foreground ring-4 ring-primary/30",
-                              !done && !active && "bg-secondary text-muted-foreground"
+                              active &&
+                                "bg-primary text-primary-foreground ring-4 ring-primary/30",
+                              !done && !active && "bg-secondary text-muted-foreground",
                             )}
                           >
-                            {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                            {done ? (
+                              <Check className="size-3.5" strokeWidth={3} />
+                            ) : (
+                              i + 1
+                            )}
                           </span>
                           <div className="pt-0.5">
                             <p
                               className={cn(
                                 "text-[14px] font-semibold",
-                                active || done ? "text-ink-900" : "text-muted-foreground"
+                                active || done
+                                  ? "text-ink-900"
+                                  : "text-muted-foreground",
                               )}
                             >
                               {passportStatusCopy[st]?.label || st}
@@ -530,33 +570,42 @@ export default function ApplicantApplicationsPage() {
               )}
 
               {/* Cost & Payment Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-muted/30 p-4 rounded-xl border border-border text-xs">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 text-xs sm:grid-cols-3">
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Total Amount
                   </span>
-                  <p className="text-base font-bold text-ink-900 mt-1">
+                  <p className="mt-1 text-base font-bold text-ink-900">
                     {parseAmount(selectedApp.totalAmount) === null
                       ? "Pending Costing"
-                      : formatCurrency(parseAmount(selectedApp.totalAmount)!, selectedApp.currency)}
+                      : formatCurrency(
+                          parseAmount(selectedApp.totalAmount)!,
+                          selectedApp.currency,
+                        )}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Amount Paid
                   </span>
-                  <p className="text-base font-bold text-success mt-1">
-                    {formatCurrency(parseAmount(selectedApp.amountPaid) ?? 0, selectedApp.currency)}
+                  <p className="mt-1 text-base font-bold text-success">
+                    {formatCurrency(
+                      parseAmount(selectedApp.amountPaid) ?? 0,
+                      selectedApp.currency,
+                    )}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold block">
+                  <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     Balance Due
                   </span>
-                  <p className="text-base font-bold text-primary mt-1">
+                  <p className="mt-1 text-base font-bold text-primary">
                     {parseAmount(selectedApp.balanceDue) === null
                       ? "—"
-                      : formatCurrency(parseAmount(selectedApp.balanceDue)!, selectedApp.currency)}
+                      : formatCurrency(
+                          parseAmount(selectedApp.balanceDue)!,
+                          selectedApp.currency,
+                        )}
                   </p>
                 </div>
               </div>
@@ -564,10 +613,10 @@ export default function ApplicantApplicationsPage() {
               {/* Notes */}
               {selectedApp.verificationNotes && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     Officer Verification Notes
                   </h4>
-                  <p className="text-xs leading-relaxed text-foreground bg-card p-4 rounded-xl border border-border">
+                  <p className="rounded-xl border border-border bg-card p-4 text-xs leading-relaxed text-foreground">
                     {selectedApp.verificationNotes}
                   </p>
                 </div>

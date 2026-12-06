@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "next-env.d.ts",
+    // Vendored from worldstreet/design-system by its scripts/vendor.mjs: fixed
+    // there and re-vendored, never edited here, so not linted here either.
+    "src/ws/**",
   ]),
 
   ...nextVitals,

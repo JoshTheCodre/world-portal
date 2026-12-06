@@ -6,7 +6,6 @@ import { Search, Users } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -14,11 +13,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   type Professional,
   professionalCities,
   professionLabels,
-  professions,
   unifiedDisplayCategories,
 } from "@/content/professionals";
 import { type BasketItem, useBasketStore } from "@/features/basket/store";
@@ -47,10 +46,10 @@ export function toBasketItem(pro: Professional): BasketItem {
 
 function ProCardSkeleton() {
   return (
-    <div className="flex flex-col rounded-2xl border border-border bg-card shadow-card animate-pulse">
+    <div className="flex animate-pulse flex-col rounded-2xl border border-border bg-card shadow-card">
       <div className="flex flex-1 flex-col items-stretch justify-start p-5">
         <div className="flex items-start gap-3.5">
-          <Skeleton shape="block" className="size-14 rounded-xl shrink-0" />
+          <Skeleton shape="block" className="size-14 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Skeleton shape="text" className="h-4 w-32" />
@@ -93,17 +92,24 @@ export function HireBrowser() {
   const items = useBasketStore((s) => s.items);
   const mounted = useMounted();
 
+  const params = new URLSearchParams();
+  if (profession && profession !== ALL) params.set("category", profession);
+  if (city && city !== ALL) params.set("city", city);
+  if (debouncedQuery) params.set("search", debouncedQuery);
+
+  const queryString = params.toString();
+  const endpoint = `/api/hire/professionals${queryString ? `?${queryString}` : ""}`;
+
+  // A new filter shows the skeleton straight away. Set while rendering (React's
+  // "adjust state when a prop changes"), never synchronously in the effect.
+  const [requested, setRequested] = React.useState(endpoint);
+  if (endpoint !== requested) {
+    setRequested(endpoint);
+    setLoading(true);
+  }
+
   React.useEffect(() => {
     let active = true;
-    setLoading(true);
-
-    const params = new URLSearchParams();
-    if (profession && profession !== ALL) params.set("category", profession);
-    if (city && city !== ALL) params.set("city", city);
-    if (debouncedQuery) params.set("search", debouncedQuery);
-
-    const queryString = params.toString();
-    const endpoint = `/api/hire/professionals${queryString ? `?${queryString}` : ""}`;
 
     fetch(endpoint)
       .then((res) => (res.ok ? res.json() : []))
@@ -122,7 +128,7 @@ export function HireBrowser() {
     return () => {
       active = false;
     };
-  }, [profession, city, debouncedQuery]);
+  }, [endpoint]);
 
   const inBasket = React.useCallback(
     (pro: Professional) => mounted && items.some((i) => i.id === `pro:${pro.id}`),
@@ -204,7 +210,7 @@ export function HireBrowser() {
 
       {loading ? (
         <div className="mt-6 space-y-6">
-          <p className="flex items-center gap-2 text-[13px] text-muted-foreground animate-pulse">
+          <p className="flex animate-pulse items-center gap-2 text-[13px] text-muted-foreground">
             <Users className="size-4 opacity-50" />
             <span>Loading professionals…</span>
           </p>

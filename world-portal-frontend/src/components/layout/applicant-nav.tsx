@@ -12,7 +12,7 @@ export function ApplicantNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Applicant Navigation" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="px-3 text-[10.5px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <p className="px-3 text-[10.5px] font-semibold tracking-widest text-muted-foreground uppercase">
           Applicant Console
         </p>
         {applicantNav.map(({ title, href, icon: Icon, exact }) => {
@@ -27,7 +27,7 @@ export function ApplicantNav({ onNavigate }: { onNavigate?: () => void }) {
                 "group relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 active
-                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                  ? "bg-primary font-semibold text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >

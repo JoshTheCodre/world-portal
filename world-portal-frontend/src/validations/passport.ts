@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-import {
-  emailSchema,
-  honeypotSchema,
-  phoneSchema,
-} from "@/validations/common";
+import { emailSchema, honeypotSchema, phoneSchema } from "@/validations/common";
 
 export const passportApplicationTypes = ["new", "renewal", "replacement"] as const;
 export type PassportApplicationType = (typeof passportApplicationTypes)[number];
@@ -32,8 +28,10 @@ export const passportEnquirySchema = z
       error: "Choose which of these applies to you",
     }),
     validity: z.enum(["FIVE_YEARS", "TEN_YEARS"]).default("FIVE_YEARS"),
-    bookletType: z.enum(["THIRTY_TWO_PAGES", "SIXTY_FOUR_PAGES"]).default("THIRTY_TWO_PAGES"),
-    
+    bookletType: z
+      .enum(["THIRTY_TWO_PAGES", "SIXTY_FOUR_PAGES"])
+      .default("THIRTY_TWO_PAGES"),
+
     // Personal Info
     surname: z.string().trim().min(2, "Enter your surname"),
     firstName: z.string().trim().min(2, "Enter your first name"),
@@ -54,37 +52,37 @@ export const passportEnquirySchema = z
     contactPhone: phoneSchema,
     email: emailSchema,
     existingPassportNumber: z.string().trim().optional(),
-    
+
     // Physical & Personal Features
     maritalStatus: z.string().trim().min(1, "Select marital status"),
     colourOfEyes: z.string().trim().optional(),
     colourOfHair: z.string().trim().optional(),
     height: z.string().trim().optional(),
     maidenName: z.string().trim().optional(),
-    
+
     // Next of Kin
     nextOfKinName: z.string().trim().min(2, "Enter next of kin name"),
     nextOfKinRelationship: z.string().trim().min(2, "Enter relationship"),
     nextOfKinPhone: phoneSchema,
     nextOfKinAddress: z.string().trim().min(5, "Enter next of kin address"),
-    
+
     // Required & Optional Documents
     passportPhotoUrl: z
       .string()
       .trim()
       .min(1, "Upload a white-background passport photograph"),
-    ninDocumentUrl: z
+    ninDocumentUrl: z.string().trim().min(1, "Upload your NIN document / slip"),
+    birthCertificateUrl: z.string().trim().optional(), // Optional!
+
+    notes: z
       .string()
       .trim()
-      .min(1, "Upload your NIN document / slip"),
-    birthCertificateUrl: z.string().trim().optional(), // Optional!
-    
-    notes: z.string().trim().max(1000, "Please keep it under 1000 characters").optional(),
+      .max(1000, "Please keep it under 1000 characters")
+      .optional(),
     website: honeypotSchema,
   })
   .refine(
-    (val) =>
-      val.applicationType === "new" || Boolean(val.existingPassportNumber),
+    (val) => val.applicationType === "new" || Boolean(val.existingPassportNumber),
     {
       message: "Existing passport number is required for renewal or replacement",
       path: ["existingPassportNumber"],
