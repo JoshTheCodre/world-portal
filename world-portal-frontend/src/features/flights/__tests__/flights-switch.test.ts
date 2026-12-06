@@ -87,6 +87,15 @@ describe.each([
     expect(new Set(services.map((s) => s.href)).size).toBe(services.length);
   });
 
+  it("sends the header's Flights link to the search only when open", async () => {
+    flags.open = open;
+    vi.resetModules();
+    const { mainNav } = await import("@/config/navigation");
+    expect(mainNav.find((item) => item.title === "Flights")?.href).toBe(
+      open ? "/flights" : "/#flights-hotels",
+    );
+  });
+
   it("redirects the flights coming-soon page to the search only when open", async () => {
     const { servicePage } = await load(open);
     const render = servicePage.default(params("flights"));

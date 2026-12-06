@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 
 import { ParallaxImage } from "@/components/motion/parallax-image";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { flightsEnabled } from "@/config/env";
 import { findServicePage, servicePages } from "@/content/services";
@@ -42,34 +42,17 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
 
   return (
     <>
-      <Section spacing="md">
+      <Section spacing="page">
         <Container>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink-900"
-          >
-            <ArrowLeft className="size-4" />
-            Back to E-Embassy
-          </Link>
-
-          <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-14">
-            <div>
-              <Badge variant="eyebrow" dot className="mb-4">
-                {service.eyebrow}
-              </Badge>
-              <h1 className="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink-900 sm:text-[42px]">
-                {service.title}{" "}
-                <span className="heading-serif font-normal">{service.titleAccent}</span>
-              </h1>
-              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
-                {service.intro}
-              </p>
-
-              <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/12 px-3.5 py-1.5 text-[12.5px] font-medium text-ink-900">
-                <Sparkles className="size-3.5 text-primary" />
-                Not open yet — passports and visas are live today
-              </p>
-            </div>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-14">
+            <PageHeader
+              crumb={service.eyebrow}
+              lead={service.title}
+              accent={service.titleAccent}
+              body={service.intro}
+              note="Not open yet. Passports and visas are live today."
+              noteIcon={Sparkles}
+            />
 
             <ParallaxImage
               src={service.image.src}
@@ -77,7 +60,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
               fill
               sizes="(max-width: 1024px) 92vw, 520px"
               strength={12}
-              className="aspect-[4/3] rounded-[1.75rem]"
+              className="aspect-[16/10] rounded-[1.75rem] lg:aspect-[16/9]"
             />
           </div>
         </Container>
