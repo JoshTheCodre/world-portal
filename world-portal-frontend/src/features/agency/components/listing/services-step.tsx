@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+
 import { Check, Plus, Trash2 } from "lucide-react";
 import { useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
 
@@ -72,11 +73,18 @@ export function ServicesStep({
       }
     } else {
       const currentOfferings = form.getValues("offerings") || [];
-      const remainingOfferings = currentOfferings.filter((o) => o.category !== category);
-      form.setValue("offerings", remainingOfferings, { shouldDirty: true, shouldValidate: true });
+      const remainingOfferings = currentOfferings.filter(
+        (o) => o.category !== category,
+      );
+      form.setValue("offerings", remainingOfferings, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     }
   }
 
+  // Runs once on mount: `form` is useForm's stable instance and `append` is
+  // memoised on its control, so listing them does not re-run it.
   React.useEffect(() => {
     const currentOfferings = form.getValues("offerings") || [];
     const currentCategories = form.getValues("categories") || [];
@@ -86,7 +94,7 @@ export function ServicesStep({
         append(newOffering(cat));
       }
     }
-  }, []);
+  }, [append, form]);
 
   const documentCount = documentsForCategories(categories).length;
 

@@ -16,7 +16,7 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { type Resolver, type UseFormReturn, useForm, useWatch } from "react-hook-form";
+import { type Resolver, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,7 +148,9 @@ export function PassportForm({
   }
 
   /** Submits and returns the reference, or null when it was refused. */
-  async function submitApplication(values: PassportEnquiryInput): Promise<string | null> {
+  async function submitApplication(
+    values: PassportEnquiryInput,
+  ): Promise<string | null> {
     try {
       const result = await mutateAsync(values);
       setReference(result.data.reference);
@@ -192,8 +194,8 @@ export function PassportForm({
         getErrors: () =>
           Object.fromEntries(
             passportVividFields.flatMap((f) => {
-              const message = form.getFieldState(f.name as keyof PassportEnquiryInput).error
-                ?.message;
+              const message = form.getFieldState(f.name as keyof PassportEnquiryInput)
+                .error?.message;
               return message ? [[f.name, message]] : [];
             }),
           ),
@@ -208,12 +210,18 @@ export function PassportForm({
         showStep: (i) => setStep(i),
         submit: async () => {
           if (!(await form.trigger())) {
-            return { error: "Some fields are missing or invalid — call getFormState to see which." };
+            return {
+              error:
+                "Some fields are missing or invalid — call getFormState to see which.",
+            };
           }
           const ref = await vivid.current.submitApplication(form.getValues());
           return ref
             ? { reference: ref }
-            : { error: "The application was not accepted. Call getFormState for the reasons." };
+            : {
+                error:
+                  "The application was not accepted. Call getFormState for the reasons.",
+              };
         },
         reference: () => vivid.current.reference,
       }),
@@ -226,20 +234,21 @@ export function PassportForm({
         variant="glass"
         radius="2xl"
         padding="none"
-        className="p-8 text-center sm:p-12 max-w-2xl mx-auto"
+        className="mx-auto max-w-2xl p-8 text-center sm:p-12"
       >
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-success/15 text-success">
           <Check className="size-8" strokeWidth={2.5} />
         </span>
-        <h2 className="mt-6 text-2xl sm:text-3xl font-semibold tracking-tight text-ink-900">
+        <h2 className="mt-6 text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">
           Application Submitted Successfully
         </h2>
         <p className="mx-auto mt-3 max-w-md text-[14.5px] leading-relaxed text-muted-foreground">
-          Your e-Passport application has been registered. An immigration consultant will
-          review your submitted files and contact you shortly to confirm your biometrics appointment.
+          Your e-Passport application has been registered. An immigration consultant
+          will review your submitted files and contact you shortly to confirm your
+          biometrics appointment.
         </p>
 
-        <div className="mt-8 flex items-center justify-between gap-4 rounded-xl border border-primary/40 bg-primary/10 px-5 py-4 max-w-md mx-auto">
+        <div className="mx-auto mt-8 flex max-w-md items-center justify-between gap-4 rounded-xl border border-primary/40 bg-primary/10 px-5 py-4">
           <span className="text-left">
             <span className="block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Application Reference Number
@@ -279,10 +288,10 @@ export function PassportForm({
   }
 
   return (
-    <Card variant="glass" radius="2xl" padding="none" className="p-6 sm:p-10 w-full">
+    <Card variant="glass" radius="2xl" padding="none" className="w-full p-6 sm:p-10">
       {/* Top Horizontal Step Bar */}
       <div className="mb-8 border-b border-border/60 pb-6">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {passportSteps.map((st) => {
             const active = step === st.id;
             const completed = step > st.id;
@@ -298,29 +307,33 @@ export function PassportForm({
                 className={cn(
                   "flex items-center gap-3 rounded-xl border p-3 text-left transition-all",
                   active
-                    ? "border-primary bg-primary/15 text-primary font-semibold shadow-sm"
+                    ? "border-primary bg-primary/15 font-semibold text-primary shadow-sm"
                     : completed
-                    ? "border-border/60 bg-muted/20 text-foreground hover:bg-muted/40 cursor-pointer"
-                    : "border-border/30 text-muted-foreground opacity-50 cursor-not-allowed",
+                      ? "cursor-pointer border-border/60 bg-muted/20 text-foreground hover:bg-muted/40"
+                      : "cursor-not-allowed border-border/30 text-muted-foreground opacity-50",
                 )}
               >
                 <span
                   className={cn(
-                    "grid size-7 place-items-center rounded-full text-xs font-bold shrink-0",
+                    "grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold",
                     active
                       ? "bg-primary text-primary-foreground"
                       : completed
-                      ? "bg-success/20 text-success"
-                      : "bg-muted text-muted-foreground",
+                        ? "bg-success/20 text-success"
+                        : "bg-muted text-muted-foreground",
                   )}
                 >
-                  {completed ? <Check className="size-3.5" strokeWidth={3} /> : st.id + 1}
+                  {completed ? (
+                    <Check className="size-3.5" strokeWidth={3} />
+                  ) : (
+                    st.id + 1
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium leading-tight truncate">
+                  <span className="block truncate text-[13px] leading-tight font-medium">
                     {st.title}
                   </span>
-                  <span className="block text-[10.5px] text-muted-foreground mt-0.5">
+                  <span className="mt-0.5 block text-[10.5px] text-muted-foreground">
                     Step {st.id + 1} of 4
                   </span>
                 </div>
@@ -344,13 +357,17 @@ export function PassportForm({
 
           {/* Step Header */}
           <div className="mb-2">
-            <h2 className="text-xl font-semibold tracking-tight text-ink-900 flex items-center gap-2">
-              {React.createElement(passportSteps[step].icon, { className: "size-5 text-primary" })}
+            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink-900">
+              {React.createElement(passportSteps[step].icon, {
+                className: "size-5 text-primary",
+              })}
               {passportSteps[step].title}
             </h2>
-            <p className="text-xs text-muted-foreground mt-1">
-              {step === 0 && "Select your passport category, booklet type, and validity."}
-              {step === 1 && "Provide your full personal identification details and verify your email."}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {step === 0 &&
+                "Select your passport category, booklet type, and validity."}
+              {step === 1 &&
+                "Provide your full personal identification details and verify your email."}
               {step === 2 && "Emergency contact and next-of-kin information."}
               {step === 3 && "Upload biometric photograph and identity documents."}
             </p>
@@ -364,7 +381,9 @@ export function PassportForm({
                 name="applicationType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Which passport service do you require?</FormLabel>
+                    <FormLabel required>
+                      Which passport service do you require?
+                    </FormLabel>
                     <div className="grid gap-3 sm:grid-cols-3">
                       {passportApplicationTypes.map((type) => {
                         const active = selectedType === type;
@@ -383,7 +402,7 @@ export function PassportForm({
                             <span className="block text-[14px] font-bold text-ink-900">
                               {passportTypeLabels[type]}
                             </span>
-                            <span className="mt-1 block text-[12px] text-muted-foreground leading-relaxed">
+                            <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
                               {typeHints[type]}
                             </span>
                           </button>
@@ -429,8 +448,12 @@ export function PassportForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="FIVE_YEARS">{validityLabels.FIVE_YEARS}</SelectItem>
-                          <SelectItem value="TEN_YEARS">{validityLabels.TEN_YEARS}</SelectItem>
+                          <SelectItem value="FIVE_YEARS">
+                            {validityLabels.FIVE_YEARS}
+                          </SelectItem>
+                          <SelectItem value="TEN_YEARS">
+                            {validityLabels.TEN_YEARS}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -451,8 +474,12 @@ export function PassportForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="THIRTY_TWO_PAGES">{bookletTypeLabels.THIRTY_TWO_PAGES}</SelectItem>
-                          <SelectItem value="SIXTY_FOUR_PAGES">{bookletTypeLabels.SIXTY_FOUR_PAGES}</SelectItem>
+                          <SelectItem value="THIRTY_TWO_PAGES">
+                            {bookletTypeLabels.THIRTY_TWO_PAGES}
+                          </SelectItem>
+                          <SelectItem value="SIXTY_FOUR_PAGES">
+                            {bookletTypeLabels.SIXTY_FOUR_PAGES}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -649,7 +676,12 @@ export function PassportForm({
                     <FormItem>
                       <FormLabel required>Email Address</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="you@example.com" readOnly {...field} />
+                        <Input
+                          type="email"
+                          placeholder="you@example.com"
+                          readOnly
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -671,7 +703,11 @@ export function PassportForm({
                   <FormItem>
                     <FormLabel required>Permanent Residential Address</FormLabel>
                     <FormControl>
-                      <Textarea rows={2} placeholder="Full street address, city, state" {...field} />
+                      <Textarea
+                        rows={2}
+                        placeholder="Full street address, city, state"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -759,7 +795,10 @@ export function PassportForm({
                     <FormItem>
                       <FormLabel required>Next of Kin Full Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Full name of emergency contact" {...field} />
+                        <Input
+                          placeholder="Full name of emergency contact"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -813,7 +852,11 @@ export function PassportForm({
                   <FormItem>
                     <FormLabel required>Next of Kin Full Address</FormLabel>
                     <FormControl>
-                      <Textarea rows={2} placeholder="Residential address of next of kin" {...field} />
+                      <Textarea
+                        rows={2}
+                        placeholder="Residential address of next of kin"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -826,7 +869,11 @@ export function PassportForm({
           {step === 3 && (
             <div className="grid gap-6">
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">Biometric Attachments:</span> Upload clear PDF or image files. Passport photograph (white background) and NIN document are strictly required. Birth certificate is optional.
+                <span className="font-semibold text-foreground">
+                  Biometric Attachments:
+                </span>{" "}
+                Upload clear PDF or image files. Passport photograph (white background)
+                and NIN document are strictly required. Birth certificate is optional.
               </div>
 
               <div className="grid gap-5">
@@ -904,7 +951,7 @@ export function PassportForm({
           )}
 
           {/* Action Navigation Controls */}
-          <div className="flex items-center justify-between gap-3 pt-6 border-t border-border/60">
+          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-6">
             {step > 0 ? (
               <Button
                 type="button"
@@ -1020,7 +1067,7 @@ function PassportNationalitySelect({
 
               <PopoverContent
                 align="start"
-                className="w-[var(--radix-popover-trigger-width)] p-0 z-[100]"
+                className="z-[100] w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <div className="border-b border-border p-2">
                   <Input
@@ -1059,7 +1106,10 @@ function PassportNationalitySelect({
                             {n.flag}
                           </span>
                           <span className="flex-1 truncate text-ink-900">
-                            {n.name} <span className="text-muted-foreground text-xs font-normal">({n.country})</span>
+                            {n.name}{" "}
+                            <span className="text-xs font-normal text-muted-foreground">
+                              ({n.country})
+                            </span>
                           </span>
                           {field.value === n.name ? (
                             <Check className="size-4 text-primary" strokeWidth={3} />

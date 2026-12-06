@@ -192,7 +192,6 @@ export type BackendRefund = {
   updatedAt: string;
 };
 
-
 /** Decimals are strings (`"500.00"`). Parse before any maths or formatting. */
 export function toAmount(value: string | number | null | undefined) {
   if (value === null || value === undefined) return 0;

@@ -63,7 +63,9 @@ export function useCreateBankAccount() {
       internalApi.post<ApiResponse<BankAccount>>("/admin/bank-accounts", payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["public", "bank-accounts", "active"] });
+      queryClient.invalidateQueries({
+        queryKey: ["public", "bank-accounts", "active"],
+      });
     },
   });
 }
@@ -73,10 +75,15 @@ export function useUpdateBankAccount() {
 
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateBankAccountPayload }) =>
-      internalApi.patch<ApiResponse<BankAccount>>(`/admin/bank-accounts/${id}`, payload),
+      internalApi.patch<ApiResponse<BankAccount>>(
+        `/admin/bank-accounts/${id}`,
+        payload,
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["public", "bank-accounts", "active"] });
+      queryClient.invalidateQueries({
+        queryKey: ["public", "bank-accounts", "active"],
+      });
     },
   });
 }
@@ -89,7 +96,9 @@ export function useDeleteBankAccount() {
       internalApi.delete<ApiResponse<BankAccount>>(`/admin/bank-accounts/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["public", "bank-accounts", "active"] });
+      queryClient.invalidateQueries({
+        queryKey: ["public", "bank-accounts", "active"],
+      });
     },
   });
 }

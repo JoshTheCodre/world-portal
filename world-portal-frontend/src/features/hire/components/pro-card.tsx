@@ -46,7 +46,7 @@ export function ProCard({
               </h3>
               {pro.rating > 0 && (
                 <span className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-ink-900">
-                  <Star className="size-3.5 fill-current text-highlight" />
+                  <Star className="text-highlight size-3.5 fill-current" />
                   {pro.rating}
                 </span>
               )}

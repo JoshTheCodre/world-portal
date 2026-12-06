@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
 import { LogOut } from "lucide-react";
 
 import { agencyNav } from "@/config/agency-navigation";
@@ -71,7 +72,7 @@ export function AgencyNav({ onNavigate }: { onNavigate?: () => void }) {
             logout.mutate();
           }}
           disabled={logout.isPending}
-          className="group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-destructive transition-all duration-200 hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none mt-2"
+          className="group relative mt-2 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-destructive transition-all duration-200 hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <LogOut className="size-[17px] shrink-0" strokeWidth={1.9} />
           <span>Sign out</span>

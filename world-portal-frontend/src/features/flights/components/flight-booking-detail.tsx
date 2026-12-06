@@ -3,7 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 
-import { CheckCircle2, Hourglass, Mail, Plane, XCircle } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Hourglass,
+  Loader2,
+  Mail,
+  Plane,
+  XCircle,
+} from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,7 +21,8 @@ import { flights as copy } from "@/content/flights";
 import { useMyFlight } from "@/features/flights/api/use-flights";
 import { FlightStatusBadge } from "@/features/flights/components/flight-status-badge";
 import { localDate, localTime, nairaEstimate, usd } from "@/features/flights/format";
-import type { FlightBooking } from "@/features/flights/types";
+import { trackerFor, type TrackerStep } from "@/features/flights/results";
+import type { FlightBooking, FlightBookingStatus } from "@/features/flights/types";
 import { ApiError } from "@/lib/api-client";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -110,6 +119,8 @@ export function FlightBookingDetail({ reference }: { reference: string }) {
         </div>
       </section>
 
+      <BookingTracker status={b.status} />
+
       <section className="grid gap-5 rounded-2xl border border-border/80 bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -179,6 +190,79 @@ export function FlightBookingDetail({ reference }: { reference: string }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+const trackerSteps: { key: TrackerStep; name: string }[] = [
+  { key: "paid", name: copy.booking.tracker.paid },
+  { key: "ticketing", name: copy.booking.tracker.ticketing },
+  { key: "confirmed", name: copy.booking.tracker.confirmed },
+];
+
+/**
+ * Paid → Issuing ticket → Confirmed, so a booking in progress shows how far
+ * it got. Not shown once a booking has failed or been cancelled.
+ */
+export function BookingTracker({ status }: { status: FlightBookingStatus }) {
+  const states = trackerFor(status);
+  if (!states) return null;
+  const t = copy.booking.tracker;
+  return (
+    <ol
+      aria-label={t.label}
+      className="grid grid-cols-3 gap-3 rounded-2xl border border-border/80 bg-card p-4 sm:p-5"
+    >
+      {trackerSteps.map(({ key, name }) => {
+        const state = states[key];
+        return (
+          <li
+            key={key}
+            aria-current={state === "now" ? "step" : undefined}
+            className="grid gap-2.5"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "h-1 rounded-full",
+                state === "done"
+                  ? "bg-success"
+                  : state === "now"
+                    ? "bg-primary"
+                    : "bg-border",
+              )}
+            />
+            <span className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-6 shrink-0 place-items-center rounded-full",
+                  state === "done" && "bg-success text-success-foreground",
+                  state === "now" && "bg-primary text-primary-foreground",
+                  state === "next" && "bg-muted text-muted-foreground",
+                )}
+              >
+                {state === "done" ? (
+                  <Check className="size-3.5" />
+                ) : state === "now" ? (
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <span className="size-1.5 rounded-full bg-current" />
+                )}
+              </span>
+              <span
+                className={cn(
+                  "text-[12.5px] font-medium",
+                  state === "next" ? "text-muted-foreground" : "text-foreground",
+                )}
+              >
+                {name}
+                <span className="sr-only"> ({t[state]})</span>
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

@@ -1,0 +1,168 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type * as ApiClient from "@/lib/api-client";
+
+import { makeOffer, makeSearch, makeSegment, makeSlice } from "./fixtures";
+
+const get = vi.hoisted(() => vi.fn());
+const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
+
+vi.mock("@/lib/api-client", async (original) => ({
+  ...(await original<typeof ApiClient>()),
+  internalApi: { get, post: vi.fn() },
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => params.current,
+}));
+
+const { FlightSearch } = await import("@/features/flights/components/flight-search");
+const { BookingTracker } =
+  await import("@/features/flights/components/flight-booking-detail");
+
+const direct = (id: string, total: string, departAt: string, minutes: number) =>
+  makeOffer({
+    id,
+    total,
+    slices: [makeSlice([makeSegment({ departAt, durationMinutes: minutes })])],
+  });
+
+const search = makeSearch({
+  offers: [
+    direct("cheap", "80.00", "2099-12-20T14:00:00", 150),
+    direct("fast", "120.00", "2099-12-20T09:00:00", 60),
+    direct("early", "100.00", "2099-12-20T05:45:00", 90),
+  ],
+});
+
+function renderSearch() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <FlightSearch />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  params.current = new URLSearchParams(
+    `from=LOS&to=ABV&depart=2099-12-20&adults=1&search=${search.id}`,
+  );
+  get.mockReset();
+  get.mockImplementation((url: string) =>
+    url.startsWith("/flights/searches/")
+      ? Promise.resolve(search)
+      : Promise.resolve([]),
+  );
+});
+
+describe("the results page", () => {
+  it("folds the search into a summary you can open again", async () => {
+    renderSearch();
+
+    // Codes at once; city names once the offers (which carry them) arrive.
+    const summary = screen.getByRole("region", { name: "Change search" });
+    expect(summary).toHaveTextContent("LOS → to ABV");
+    await waitFor(() => expect(summary).toHaveTextContent("Lagos (LOS)"));
+    expect(summary).toHaveTextContent("Abuja (ABV)");
+    expect(summary).toHaveTextContent("Sun 20 Dec · One way · 1 adult · Economy");
+    expect(screen.getByRole("form", { name: "Search flights" })).toHaveClass("hidden");
+
+    fireEvent.click(within(summary).getByRole("button", { name: "Change search" }));
+
+    expect(screen.getByRole("form", { name: "Search flights" })).not.toHaveClass(
+      "hidden",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("form", { name: "Search flights" })).toHaveClass("hidden");
+  });
+
+  it("shows each sort's best value and re-sorts on a tap", async () => {
+    renderSearch();
+
+    const chips = await screen.findByRole("group", { name: "Sort flights" });
+    const cheapest = within(chips).getByRole("button", { name: /Cheapest/ });
+    expect(cheapest).toHaveAttribute("aria-pressed", "true");
+    expect(cheapest).toHaveTextContent("$80.00");
+    expect(within(chips).getByRole("button", { name: /Fastest/ })).toHaveTextContent(
+      "1h",
+    );
+    expect(within(chips).getByRole("button", { name: /Earliest/ })).toHaveTextContent(
+      "05:45",
+    );
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("$80.00");
+
+    fireEvent.click(within(chips).getByRole("button", { name: /Fastest/ }));
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("$120.00");
+
+    fireEvent.click(within(chips).getByRole("button", { name: /Earliest/ }));
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("$100.00");
+  });
+
+  it("opens a flight's details: each leg, the bag and the fare rules", async () => {
+    renderSearch();
+
+    const [first] = await screen.findAllByRole("article");
+    const toggle = within(first).getByRole("button", { name: "Details" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(first).toHaveTextContent("Test Air XX 101 · Boeing 737 · Economy");
+    expect(first).toHaveTextContent("Checked bag: not listed for this fare");
+    expect(first).toHaveTextContent("Refunds: Not listed for this fare");
+  });
+
+  it("names the airport where you change planes, and for how long", async () => {
+    get.mockImplementation(() =>
+      Promise.resolve(
+        makeSearch({
+          offers: [
+            makeOffer({
+              slices: [
+                makeSlice([
+                  makeSegment({ arriveAt: "2099-12-20T07:45:00" }),
+                  makeSegment({
+                    flightNumber: "XX 202",
+                    departAt: "2099-12-20T09:55:00",
+                    arriveAt: "2099-12-20T11:00:00",
+                  }),
+                ]),
+              ],
+            }),
+          ],
+        }),
+      ),
+    );
+    renderSearch();
+
+    const [offer] = await screen.findAllByRole("article");
+    fireEvent.click(within(offer).getByRole("button", { name: "Details" }));
+
+    expect(offer).toHaveTextContent("Change planes in Abuja (ABV) · 2h 10m");
+  });
+});
+
+describe("the booking tracker", () => {
+  it("marks the step a booking is on", () => {
+    render(<BookingTracker status="TICKETING" />);
+
+    const steps = within(
+      screen.getByRole("list", { name: "Booking progress" }),
+    ).getAllByRole("listitem");
+    expect(steps.map((li) => li.textContent)).toEqual([
+      "Paid (done)",
+      "Issuing ticket (in progress)",
+      "Confirmed (next)",
+    ]);
+    expect(steps[1]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("isn't shown when a booking failed", () => {
+    const { container } = render(<BookingTracker status="FAILED" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

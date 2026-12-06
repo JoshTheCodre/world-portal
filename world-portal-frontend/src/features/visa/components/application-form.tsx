@@ -131,7 +131,9 @@ export function ApplicationForm() {
   }
 
   /** Submits and returns the reference, or null when it was refused. */
-  async function submitApplication(values: VisaApplicationInput): Promise<string | null> {
+  async function submitApplication(
+    values: VisaApplicationInput,
+  ): Promise<string | null> {
     try {
       const record = await mutateAsync(
         toApiPayload({
@@ -184,9 +186,23 @@ export function ApplicationForm() {
 
   // Vivid works this form through the bridge. The binding is registered once
   // and reads the latest render through this ref, so it is never stale.
-  const vivid = React.useRef({ step, steps, verdict, reference, submitApplication, confirmRoute });
+  const vivid = React.useRef({
+    step,
+    steps,
+    verdict,
+    reference,
+    submitApplication,
+    confirmRoute,
+  });
   React.useEffect(() => {
-    vivid.current = { step, steps, verdict, reference, submitApplication, confirmRoute };
+    vivid.current = {
+      step,
+      steps,
+      verdict,
+      reference,
+      submitApplication,
+      confirmRoute,
+    };
   });
   React.useEffect(
     () =>
@@ -195,15 +211,20 @@ export function ApplicationForm() {
         title: "Visa application",
         fields: visaVividFields,
         stage: () =>
-          vivid.current.reference ? "submitted" : vivid.current.verdict ? "form" : "route-check",
-        steps: () => vivid.current.steps.map((s) => ({ title: s.title, fields: s.fields })),
+          vivid.current.reference
+            ? "submitted"
+            : vivid.current.verdict
+              ? "form"
+              : "route-check",
+        steps: () =>
+          vivid.current.steps.map((s) => ({ title: s.title, fields: s.fields })),
         currentStep: () => vivid.current.step,
         getValues: () => form.getValues() as Record<string, unknown>,
         getErrors: () =>
           Object.fromEntries(
             visaVividFields.flatMap((f) => {
-              const message = form.getFieldState(f.name as keyof VisaApplicationInput).error
-                ?.message;
+              const message = form.getFieldState(f.name as keyof VisaApplicationInput)
+                .error?.message;
               return message ? [[f.name, message]] : [];
             }),
           ),
@@ -218,12 +239,18 @@ export function ApplicationForm() {
         showStep: (i) => setStep(i),
         submit: async () => {
           if (!(await form.trigger())) {
-            return { error: "Some fields are missing or invalid — call getFormState to see which." };
+            return {
+              error:
+                "Some fields are missing or invalid — call getFormState to see which.",
+            };
           }
           const ref = await vivid.current.submitApplication(form.getValues());
           return ref
             ? { reference: ref }
-            : { error: "The application was not accepted. Call getFormState for the reasons." };
+            : {
+                error:
+                  "The application was not accepted. Call getFormState for the reasons.",
+              };
         },
         reference: () => vivid.current.reference,
         confirmRoute: (v) => vivid.current.confirmRoute(v),
@@ -237,9 +264,7 @@ export function ApplicationForm() {
 
   // Nothing can be filled in until we know which of the three routes applies.
   if (!verdict) {
-    return (
-      <RouteCheck onConfirm={confirmRoute} />
-    );
+    return <RouteCheck onConfirm={confirmRoute} />;
   }
 
   return (
@@ -262,9 +287,7 @@ export function ApplicationForm() {
               </p>
             </header>
 
-            {step === 0 ? (
-              <ApplicantStep form={form} email={accountEmail} />
-            ) : null}
+            {step === 0 ? <ApplicantStep form={form} email={accountEmail} /> : null}
             {step === 1 ? <PassportStep form={form} /> : null}
             {step === 2 ? <TripStep form={form} /> : null}
             {step === 3 ? <DocumentsStep form={form} /> : null}
@@ -424,7 +447,7 @@ function NationalitySelect({ form }: StepProps) {
       (n) =>
         n.name.toLowerCase().includes(q) ||
         n.country.toLowerCase().includes(q) ||
-        n.code.toLowerCase().includes(q)
+        n.code.toLowerCase().includes(q),
     );
   }, [query]);
 
@@ -452,7 +475,7 @@ function NationalitySelect({ form }: StepProps) {
                     className={cn(
                       "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border/70 bg-ink-50/70 px-3.5 text-left transition-[color,box-shadow,background-color] outline-none",
                       "focus-visible:border-ring/60 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/25",
-                      !field.value && "text-muted-foreground/70"
+                      !field.value && "text-muted-foreground/70",
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -478,7 +501,7 @@ function NationalitySelect({ form }: StepProps) {
 
               <PopoverContent
                 align="start"
-                className="w-[var(--radix-popover-trigger-width)] p-0 z-[100]"
+                className="z-[100] w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <div className="border-b border-border p-2">
                   <Input
@@ -517,7 +540,10 @@ function NationalitySelect({ form }: StepProps) {
                             {n.flag}
                           </span>
                           <span className="flex-1 truncate text-ink-900">
-                            {n.name} <span className="text-muted-foreground text-xs font-normal">({n.country})</span>
+                            {n.name}{" "}
+                            <span className="text-xs font-normal text-muted-foreground">
+                              ({n.country})
+                            </span>
                           </span>
                           {field.value === n.name ? (
                             <Check className="size-4 text-primary" strokeWidth={3} />
@@ -545,9 +571,7 @@ function DestinationSelect({ form }: StepProps) {
     if (!query.trim()) return countries;
     const q = query.toLowerCase();
     return countries.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q)
+      (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
     );
   }, [query]);
 
@@ -557,7 +581,7 @@ function DestinationSelect({ form }: StepProps) {
       name="targetCountry"
       render={({ field }) => {
         const selectedCountry = countries.find(
-          (c) => c.name === field.value || c.code === field.value
+          (c) => c.name === field.value || c.code === field.value,
         );
 
         return (
@@ -577,7 +601,7 @@ function DestinationSelect({ form }: StepProps) {
                     className={cn(
                       "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-border/70 bg-ink-50/70 px-3.5 text-left transition-[color,box-shadow,background-color] outline-none",
                       "focus-visible:border-ring/60 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/25",
-                      !field.value && "text-muted-foreground/70"
+                      !field.value && "text-muted-foreground/70",
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -603,7 +627,7 @@ function DestinationSelect({ form }: StepProps) {
 
               <PopoverContent
                 align="start"
-                className="w-[var(--radix-popover-trigger-width)] p-0 z-[100]"
+                className="z-[100] w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <div className="border-b border-border p-2">
                   <Input
@@ -627,7 +651,9 @@ function DestinationSelect({ form }: StepProps) {
                         <button
                           type="button"
                           role="option"
-                          aria-selected={field.value === c.name || field.value === c.code}
+                          aria-selected={
+                            field.value === c.name || field.value === c.code
+                          }
                           onClick={() => {
                             form.setValue("targetCountry", c.name, {
                               shouldValidate: true,

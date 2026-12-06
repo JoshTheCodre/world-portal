@@ -13,6 +13,7 @@ import {
 } from "@/features/flights/format";
 import {
   flightBookingSchema,
+  flightBookingSchemaFor,
   flightPricingSchema,
   flightSearchSchema,
 } from "@/validations/flights";
@@ -106,6 +107,44 @@ describe("flight booking form", () => {
         contact: { ...base.contact, phone: "08012345678" },
       }).success,
     ).toBe(false);
+  });
+
+  it("takes a phone number with spaces, dashes and brackets, and sends it bare", () => {
+    const phone = (typed: string) =>
+      flightBookingSchema.parse({ ...base, contact: { ...base.contact, phone: typed } })
+        .contact.phone;
+    expect(phone("+234 801 234 5678")).toBe("+2348012345678");
+    expect(phone("+234-801-234-5678")).toBe("+2348012345678");
+    expect(phone("(+44) 20 7946.0958")).toBe("+442079460958");
+    expect(phone("00234 801 234 5678")).toBe("+2348012345678");
+  });
+
+  it("refuses a passport that runs out before the trip ends", () => {
+    const expiring = (expiresOn: string) =>
+      flightBookingSchemaFor("2099-12-28").safeParse({
+        ...base,
+        passengers: [{ ...passenger, passport: { ...passenger.passport, expiresOn } }],
+      });
+    const early = expiring("2099-12-27");
+    expect(early.success).toBe(false);
+    expect(early.error?.issues[0].message).toBe(
+      "This passport expires before your trip ends",
+    );
+    // Expiring on the last day isn't enough either, as the API says.
+    expect(expiring("2099-12-28").success).toBe(false);
+    expect(expiring("2099-12-29").success).toBe(true);
+    // Without a trip (the route handler), only "valid today" applies.
+    expect(
+      flightBookingSchema.safeParse({
+        ...base,
+        passengers: [
+          {
+            ...passenger,
+            passport: { ...passenger.passport, expiresOn: "2099-12-27" },
+          },
+        ],
+      }).success,
+    ).toBe(true);
   });
 
   it("needs the whole passport, valid today", () => {
