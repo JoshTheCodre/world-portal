@@ -723,3 +723,154 @@ model Notification {
   @@index([createdAt])
 }
 
+// ==========================================
+// FLIGHTS (ADR 0018) — LetsFG, paid from the WorldStreet wallet
+// ==========================================
+
+enum FlightBookingStatus {
+  PENDING_PAYMENT
+  /// The customer's wallet was charged; LetsFG is being asked to book.
+  PAID
+  /// LetsFG is buying the ticket (usually 4–11 minutes).
+  TICKETING
+  CONFIRMED
+  FAILED
+  /// Reserved for a later staff action; not used in v1.
+  CANCELLED
+}
+
+enum FlightSearchStatus {
+  SEARCHING
+  COMPLETE
+  FAILED
+}
+
+/// One flight search, owned by the applicant who ran it. The trimmed offers
+/// are stored once it completes: LetsFG forgets results 10 minutes later.
+model FlightSearch {
+  id               String             @id @default(uuid())
+  clerkUserId      String
+  providerSearchId String             @unique
+  origin           String
+  destination      String
+  /// YYYY-MM-DD
+  departureDate    String
+  returnDate       String?
+  adults           Int
+  children         Int                @default(0)
+  infants          Int                @default(0)
+  cabinClass       String?
+  status           FlightSearchStatus @default(SEARCHING)
+  /// Offer views (no naira: that is priced when read) in price order.
+  offers           Json?
+  progress         String?
+  lastPolledAt     DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime           @default(now())
+
+  @@index([clerkUserId, createdAt])
+}
+
+/// Our fee and the naira display rate, set by staff. Append-only: the
+/// newest row applies, and every quote points at the row it used.
+model FlightPricing {
+  id                String   @id @default(uuid())
+  /// Naira per one US dollar, used only to show "about ₦…". Optional.
+  usdRate           Decimal? @db.Decimal(14, 6)
+  /// Our fee, % of the USD fare.
+  serviceFeePercent Decimal  @db.Decimal(5, 2)
+  setByEmail        String
+  note              String?
+  createdAt         DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// The price we offered for one LetsFG offer, locked for 15 minutes. The
+/// server charges from this row, never from the browser.
+model FlightQuote {
+  id                String   @id @default(uuid())
+  clerkUserId       String
+  /// FlightSearch.id
+  searchId          String
+  offerId           String
+  seats             Int
+  /// Party total in the offer currency (USD).
+  offerAmount       Decimal  @db.Decimal(12, 2)
+  offerCurrency     String
+  /// FlightPricing.id used for this quote.
+  pricingId         String
+  serviceFeePercent Decimal  @db.Decimal(5, 2)
+  /// Our fee, in chargeCurrency.
+  serviceFee        Decimal  @db.Decimal(12, 2)
+  /// Fare + fee: what is charged, in chargeCurrency.
+  totalAmount       Decimal  @db.Decimal(12, 2)
+  chargeCurrency    String   @default("USD")
+  /// Naira per USD at quote time, for the "about ₦" line only.
+  nairaRate         Decimal? @db.Decimal(14, 6)
+  nairaEstimate     Decimal? @db.Decimal(14, 2)
+  /// The offer view, for the checkout page.
+  offer             Json
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  @@index([clerkUserId])
+}
+
+/// One flight purchase. Passport numbers and home addresses are sent to
+/// LetsFG for ticketing and never stored here.
+model FlightBooking {
+  id                  String              @id @default(uuid())
+  /// Our reference, EF-XXXXXX. Also LetsFG's idempotency key.
+  reference           String              @unique
+  /// WorldStreet (Clerk) user id of the applicant who owns this booking.
+  clerkUserId         String
+  visaDocumentationId String?
+  status              FlightBookingStatus @default(PENDING_PAYMENT)
+  quoteId             String
+  /// LetsFG search id and offer id.
+  searchId            String
+  offerId             String
+  providerBookingId   String?             @unique
+  /// LetsFG's own booking state, e.g. booking_in_progress.
+  providerState       String?
+  lastCheckedAt       DateTime?
+  /// The airline's booking reference (PNR).
+  bookingReference    String?
+  origin              String
+  destination         String
+  departAt            DateTime
+  returnAt            DateTime?
+  airline             String
+  passengerCount      Int
+  /// [{ given, family, type }] — names and passenger types only.
+  passengerNames      Json
+  contactEmail        String
+  offerAmount         Decimal             @db.Decimal(12, 2)
+  offerCurrency       String
+  /// What LetsFG captured, in offerCurrency.
+  chargedAmount       Decimal?            @db.Decimal(12, 2)
+  serviceFeePercent   Decimal             @db.Decimal(5, 2)
+  /// Our fee, in chargeCurrency.
+  serviceFee          Decimal             @db.Decimal(12, 2)
+  /// What the customer's wallet is charged, in chargeCurrency.
+  totalAmount         Decimal             @db.Decimal(12, 2)
+  chargeCurrency      String              @default("USD")
+  nairaRate           Decimal?            @db.Decimal(14, 6)
+  nairaEstimate       Decimal?            @db.Decimal(14, 2)
+  /// The WorldStreet wallet charge, once the money is taken.
+  walletChargeId      String?             @unique
+  /// Set once the wallet confirms the charge was given back.
+  refundedAt          DateTime?
+  failureReason       String?
+  /// Set when a person needs to look: LetsFG asked for one, our LetsFG
+  /// balance ran short, the wallet didn't confirm a refund, or the
+  /// reconciler could not decide.
+  needsAttention      Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([clerkUserId])
+  @@index([status])
+  @@index([needsAttention])
+}

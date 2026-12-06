@@ -18,6 +18,7 @@ import { SeedModule } from './seed/seed.module';
 import { NotificationModule } from './notification/notification.module';
 import { ApplicantModule } from './applicant/applicant.module';
 import { MeModule } from './me/me.module';
+import { FlightsModule } from './flights/flights.module';
 import { RateLimitModule } from './common/throttling/rate-limit.module';
 
 @Module({
@@ -44,6 +45,7 @@ import { RateLimitModule } from './common/throttling/rate-limit.module';
     NotificationModule,
     ApplicantModule,
     MeModule,
+    FlightsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { flightsEnabled } from "@/config/env";
 import { flightsHotels } from "@/content/landing";
 import { useGsap } from "@/hooks/use-gsap";
 import { gsap } from "@/lib/motion/gsap";
@@ -26,6 +27,7 @@ import { gsap } from "@/lib/motion/gsap";
  * the travel range and no edge is ever exposed.
  */
 export function FlightsHotels() {
+  const cta = flightsEnabled ? flightsHotels.open.cta : flightsHotels.cta;
   const topRef = React.useRef<HTMLDivElement>(null);
   const bottomRef = React.useRef<HTMLDivElement>(null);
 
@@ -58,9 +60,11 @@ export function FlightsHotels() {
   return (
     <Section id="flights-hotels" spacing="md" className="overflow-hidden">
       <Container>
-        <Badge variant="muted" size="sm" className="mb-4 sm:hidden">
-          Coming soon
-        </Badge>
+        {flightsEnabled ? null : (
+          <Badge variant="muted" size="sm" className="mb-4 sm:hidden">
+            Coming soon
+          </Badge>
+        )}
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
             eyebrow={flightsHotels.eyebrow}
@@ -70,16 +74,18 @@ export function FlightsHotels() {
             size="md"
             className="max-w-xl"
           >
-            <ComingSoonNotice notice={flightsHotels.notice} />
+            <ComingSoonNotice
+              notice={flightsEnabled ? flightsHotels.open.notice : flightsHotels.notice}
+            />
           </SectionHeading>
           <Button
             asChild
-            variant="outline"
+            variant={flightsEnabled ? "primary" : "outline"}
             size="md"
             className="shrink-0 self-start sm:self-end"
           >
-            <Link href={flightsHotels.cta.href}>
-              {flightsHotels.cta.label}
+            <Link href={cta.href}>
+              {cta.label}
               <ArrowRight />
             </Link>
           </Button>
