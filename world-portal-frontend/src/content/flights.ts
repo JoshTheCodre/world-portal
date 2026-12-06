@@ -16,6 +16,15 @@ export const flights = {
     accent: "paid from your wallet.",
     body: "Local and international flights at the airlines' own fares. Pay in US dollars from your WorldStreet wallet; if the airline can't issue your ticket, the money goes straight back.",
   },
+  /** The flights step in the trip planner (/start), once flights are open. */
+  planner: {
+    title: "Book your flights",
+    body: "Search local and international fares and pay in US dollars from your WorldStreet wallet. If the airline can't issue your ticket, the money goes straight back.",
+    /** Used instead of `body` while a passport or visa step is still open. */
+    bodyAfterVisa:
+      "Search fares now and pay from your WorldStreet wallet, but book once your visa is approved, so you never pay for a ticket you can't use.",
+    cta: "Search flights",
+  },
   form: {
     from: "From",
     to: "To",

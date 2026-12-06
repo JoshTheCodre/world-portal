@@ -11,6 +11,7 @@
  * name destinations. The E-Embassy sections replace the hub's trading ones.
  */
 
+import { flightsEnabled } from "@/config/env";
 import { embassyFunctions } from "@/features/vivid/functions";
 import { getPageInfo } from "@/features/vivid/page-context";
 import type { VividVoiceTool } from "@/features/vivid/types";
@@ -57,6 +58,11 @@ This is a starting snapshot only. They can move around while you're talking, so 
 
   return instructions;
 }
+
+/** What Vivid says about the services that are not visas or passports. */
+const OTHER_SERVICES = flightsEnabled
+  ? "- Flights are open: they search and book on the Flights page (navigateToPage flights) and pay in US dollars from their WorldStreet wallet. You can't search, book or pay for a flight yourself. Hotels and experiences are coming soon — there's a waitlist, not a booking."
+  : "- Flights, hotels and experiences are coming soon — there's a waitlist, not a booking.";
 
 const PERSONA = `You are Vivid — the voice AI built into WorldStreet's ecosystem.
 
@@ -132,7 +138,7 @@ The user is on E-Embassy — Worldstreet's visa and travel-documents service. He
 ## What You Cannot Do Here
 - You can't upload documents, pay, change their account email, withdraw or edit a submitted application, or speed anything up. Say so plainly and point them at the right place.
 - You are not an embassy or a government office, and you can't promise an outcome or a timeline beyond what the tools tell you.
-- Flights, hotels and experiences are coming soon — there's a waitlist, not a booking.
+${OTHER_SERVICES}
 - No web search, market data, trading or money transfers in this session.
 - Never claim a feature exists that isn't in the tools or described above. If it isn't there, say it isn't available yet.
 

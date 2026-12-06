@@ -1,4 +1,5 @@
 import { WORLDSTREET_URL } from "@/config/auth";
+import { flightsEnabled } from "@/config/env";
 
 /**
  * Where Vivid may take the applicant. The model picks an id from this list —
@@ -22,7 +23,9 @@ export const VIVID_DESTINATIONS = [
   { id: "apply_visa", path: "/apply", label: "Visa application" },
   { id: "apply_passport", path: "/passport", label: "Passport application" },
   { id: "hire_a_pro", path: "/hire", label: "Hire a professional" },
-  { id: "flights", path: "/services/flights", label: "Flights (coming soon)" },
+  flightsEnabled
+    ? { id: "flights", path: "/flights", label: "Flights: search and book" }
+    : { id: "flights", path: "/services/flights", label: "Flights (coming soon)" },
   { id: "hotels", path: "/services/hotels", label: "Hotels (coming soon)" },
   {
     id: "experiences",

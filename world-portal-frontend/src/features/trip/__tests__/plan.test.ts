@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPlan, primaryStep, type TripAnswers } from "@/features/trip/plan";
+import {
+  buildPlan,
+  isExtraOpen,
+  primaryStep,
+  type TripAnswers,
+} from "@/features/trip/plan";
 
 const base: TripAnswers = {
   origin: "NG",
@@ -80,6 +85,71 @@ describe("buildPlan", () => {
     });
     expect(steps.find((s) => s.id === "flights-hotels")?.state).toBe("soon");
     expect(primaryStep(steps)).toBeUndefined();
+  });
+});
+
+/** Once NEXT_PUBLIC_FLIGHTS_ENABLED is on, flights stop being "soon"; hotels and tours do not. */
+describe("buildPlan with flights open", () => {
+  const open = { flightsOpen: true };
+
+  it("only flights count as open, and only when the switch is on", () => {
+    expect(isExtraOpen("flights", open)).toBe(true);
+    expect(isExtraOpen("flights")).toBe(false);
+    expect(isExtraOpen("flights", { flightsOpen: false })).toBe(false);
+    expect(isExtraOpen("hotels", open)).toBe(false);
+    expect(isExtraOpen("experiences", open)).toBe(false);
+  });
+
+  it("sends flights straight to the search, not the coming-soon page", () => {
+    const steps = buildPlan(
+      { ...base, passport: "yes", visa: "yes", extras: ["flights"] },
+      open,
+    );
+    const flight = steps.find((s) => s.id === "flights");
+    expect(flight).toMatchObject({
+      href: "/flights",
+      cta: "Search flights",
+      state: "next",
+    });
+    expect(steps.some((s) => s.state === "soon")).toBe(false);
+    expect(steps.some((s) => s.href === "/services/flights")).toBe(false);
+    // With the paperwork done, booking the flight is the thing to do next.
+    expect(primaryStep(steps)?.id).toBe("flights");
+  });
+
+  it("keeps flights after the paperwork and tells them to book once the visa is approved", () => {
+    const steps = buildPlan(
+      { ...base, passport: "yes", visa: "no", extras: ["flights"] },
+      open,
+    );
+    expect(steps.map((s) => s.id)).toEqual(["passport", "visa", "flights"]);
+    expect(primaryStep(steps)?.id).toBe("visa");
+    expect(steps.at(-1)?.body).toMatch(/once your visa is approved/);
+  });
+
+  it("splits hotels out as their own coming-soon step", () => {
+    const steps = buildPlan(
+      { ...base, passport: "yes", visa: "yes", extras: ["flights", "hotels"] },
+      open,
+    );
+    expect(steps.find((s) => s.id === "flights")?.state).toBe("next");
+    expect(steps.find((s) => s.id === "hotels")).toMatchObject({
+      state: "soon",
+      href: "/services/hotels",
+    });
+    expect(steps.some((s) => s.id === "flights-hotels")).toBe(false);
+  });
+
+  it("sends hotels alone to the hotels page, not the flights one", () => {
+    const steps = buildPlan(
+      { ...base, passport: "yes", visa: "yes", extras: ["hotels"] },
+      open,
+    );
+    expect(steps.some((s) => s.id === "flights")).toBe(false);
+    expect(steps.find((s) => s.id === "hotels")).toMatchObject({
+      state: "soon",
+      href: "/services/hotels",
+    });
   });
 });
 

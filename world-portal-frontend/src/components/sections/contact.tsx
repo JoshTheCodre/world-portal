@@ -8,8 +8,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { flightsEnabled } from "@/config/env";
 import { siteConfig } from "@/config/site";
 import { contact } from "@/content/landing";
+
+/** The service list, with flights pointing at the real search once they are open. */
+export function contactServices(flightsOpen: boolean) {
+  return contact.services.map((service) =>
+    flightsOpen && "open" in service ? { ...service, ...service.open } : service,
+  );
+}
+
+const services = contactServices(flightsEnabled);
 
 const channels = [
   {
@@ -130,7 +140,7 @@ export function Contact() {
               Or go straight to a service
             </p>
             <ul className="mt-3 grid gap-1">
-              {contact.services.map((service) => (
+              {services.map((service) => (
                 <li key={service.href}>
                   <Link
                     href={service.href}
