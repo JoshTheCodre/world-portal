@@ -101,6 +101,17 @@ describe("the results page", () => {
     expect(screen.getAllByRole("article")[0]).toHaveTextContent("$100.00");
   });
 
+  it("tags the one cheapest and the one fastest flight", async () => {
+    renderSearch();
+
+    const [cheap, , fast] = await screen.findAllByRole("article");
+    expect(cheap).toHaveTextContent("$80.00");
+    expect(within(cheap).getByText("Cheapest")).toBeInTheDocument();
+    expect(fast).toHaveTextContent("$120.00");
+    expect(within(fast).getByText("Fastest")).toBeInTheDocument();
+    expect(screen.getAllByText("Cheapest", { selector: "article *" })).toHaveLength(1);
+  });
+
   it("opens a flight's details: each leg, the bag and the fare rules", async () => {
     renderSearch();
 

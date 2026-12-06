@@ -1,3 +1,5 @@
+import { flightsEnabled } from "@/config/env";
+
 export type NavItem = { title: string; href: string };
 
 /**
@@ -10,7 +12,8 @@ export type NavItem = { title: string; href: string };
 export const mainNav: NavItem[] = [
   { title: "Passports", href: "/#passports" },
   { title: "Visas", href: "/#visas" },
-  { title: "Flights", href: "/#flights-hotels" },
+  // The booking page once flights are open; the landing section until then.
+  { title: "Flights", href: flightsEnabled ? "/flights" : "/#flights-hotels" },
   { title: "Tours", href: "/#experiences" },
   { title: "Hire a pro", href: "/hire" },
   { title: "How it works", href: "/#journey" },

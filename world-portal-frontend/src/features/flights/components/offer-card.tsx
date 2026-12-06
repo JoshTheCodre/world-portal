@@ -27,7 +27,7 @@ function SliceRow({ slice }: { slice: Slice }) {
     <div className="grid gap-1.5">
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-5">
         <div>
-          <p className="text-lg font-semibold tabular-nums">
+          <p className="text-xl font-semibold tracking-tight tabular-nums">
             {localTime(slice.departAt)}
           </p>
           <p className="text-[12px] text-muted-foreground">
@@ -53,7 +53,7 @@ function SliceRow({ slice }: { slice: Slice }) {
           </span>
         </div>
         <div className="text-right">
-          <p className="text-lg font-semibold tabular-nums">
+          <p className="text-xl font-semibold tracking-tight tabular-nums">
             {localTime(slice.arriveAt)}
             {plusDays > 0 ? (
               <sup className="ml-0.5 text-[10px] font-semibold text-muted-foreground">
@@ -179,6 +179,33 @@ function OfferDetails({ id, offer }: { id: string; offer: FlightOffer }) {
   );
 }
 
+export type OfferTag = "cheapest" | "fastest";
+
+const tagText: Record<OfferTag, string> = {
+  cheapest: copy.results.tagCheapest,
+  fastest: copy.results.tagFastest,
+};
+
+/** The airline's code in a tile: what a logo would be, without a third party. */
+function AirlineMark({ name, code }: { name: string; code: string | null }) {
+  const mark =
+    code ??
+    name
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  return (
+    <span
+      aria-hidden
+      className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 font-mono text-[12.5px] font-bold tracking-tight text-primary"
+    >
+      {mark}
+    </span>
+  );
+}
+
 /**
  * One flight in the results: times, stops, the bag and fare rules LetsFG knows
  * of, and the price for the whole party. "Details" opens every leg.
@@ -187,11 +214,14 @@ export function OfferCard({
   offer,
   searchId,
   bookable,
+  tags = [],
 }: {
   offer: FlightOffer;
   searchId: string;
   /** False while prices are stale or not yet set by staff. */
   bookable: boolean;
+  /** Set on the one cheapest and the one fastest flight in the list. */
+  tags?: OfferTag[];
 }) {
   const [open, setOpen] = React.useState(false);
   const detailsId = React.useId();
@@ -201,10 +231,25 @@ export function OfferCard({
     : formatCurrency(Number(offer.totalAmount), offer.totalCurrency);
   const refundable = offer.conditions.refundable;
   return (
-    <article className="grid gap-5 rounded-2xl border border-border/80 bg-card p-5 transition-shadow hover:shadow-md sm:grid-cols-[1fr_auto] sm:items-center sm:p-6">
+    <article
+      className={cn(
+        "grid gap-5 rounded-3xl border bg-card p-5 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-xl hover:shadow-brand-950/5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6",
+        tags.length ? "border-primary/30" : "border-border/80",
+      )}
+    >
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold">{offer.airline.name}</span>
+          <AirlineMark name={offer.airline.name} code={offer.airline.iataCode} />
+          <span className="mr-1 text-[14px] font-semibold">{offer.airline.name}</span>
+          {tags.map((tag) => (
+            <Badge
+              key={tag}
+              variant={tag === "cheapest" ? "softSuccess" : "softInfo"}
+              size="sm"
+            >
+              {tagText[tag]}
+            </Badge>
+          ))}
           {offer.bag ? (
             <Badge variant="softNeutral" size="sm">
               <Luggage className="size-3" aria-hidden />
@@ -250,7 +295,7 @@ export function OfferCard({
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
         <div className="sm:text-right">
-          <p className="text-xl font-bold tabular-nums">{total}</p>
+          <p className="text-2xl font-bold tracking-tight tabular-nums">{total}</p>
           <p className="text-[11.5px] text-muted-foreground tabular-nums">
             {copy.results.forTravellers(offer.seats)}
             {offer.price?.nairaEstimate
@@ -259,7 +304,7 @@ export function OfferCard({
           </p>
         </div>
         {bookable ? (
-          <Button asChild size="sm">
+          <Button asChild size="md" className="sm:min-w-36">
             <Link
               href={`/flights/book/${encodeURIComponent(offer.id)}?search=${encodeURIComponent(searchId)}`}
             >
@@ -268,7 +313,7 @@ export function OfferCard({
             </Link>
           </Button>
         ) : (
-          <Button size="sm" disabled>
+          <Button size="md" className="sm:min-w-36" disabled>
             {copy.results.select}
             <ArrowRight className="size-4" />
           </Button>

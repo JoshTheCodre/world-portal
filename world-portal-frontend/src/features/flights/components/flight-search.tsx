@@ -8,15 +8,18 @@ import {
   ArrowLeftRight,
   Pencil,
   PlaneTakeoff,
+  Plus,
   RefreshCw,
   Search,
   X,
 } from "lucide-react";
+import { flushSync } from "react-dom";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,8 +36,28 @@ import {
   useFlightSearch,
   useStartFlightSearch,
 } from "@/features/flights/api/use-flights";
-import { AirportField } from "@/features/flights/components/airport-field";
-import { OfferCard } from "@/features/flights/components/offer-card";
+import {
+  AirportField,
+  rememberPlace,
+} from "@/features/flights/components/airport-field";
+import {
+  bareInput,
+  fieldBox,
+  fieldLabel,
+  fieldSlot,
+} from "@/features/flights/components/field-box";
+import { FlightsHero } from "@/features/flights/components/flights-hero";
+import {
+  FlightsFaq,
+  type PopularRoute,
+  PopularRoutes,
+  TrustPoints,
+} from "@/features/flights/components/flights-landing";
+import { OfferCard, type OfferTag } from "@/features/flights/components/offer-card";
+import {
+  type Cabin,
+  TravellersPicker,
+} from "@/features/flights/components/travellers-picker";
 import { duration, localDate, localTime, usd } from "@/features/flights/format";
 import {
   bestOf,
@@ -112,10 +135,12 @@ const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError || error instanceof Error ? error.message : fallback;
 
 /**
- * Search flights, then pick one. The search runs on LetsFG in the background:
- * we start it, then follow its progress until the offers arrive. Once a
- * search is under way the form folds into a one-line summary ("Change
- * search" opens it again), and the results are sorted and filtered in place.
+ * Search flights, then pick one. The page opens on a photo hero with the
+ * search card over it, and under that the promises, popular routes and
+ * questions. Once a search is under way the hero folds to a strip, the form
+ * to a one-line summary ("Change search" opens it again), and the results
+ * take the page, sorted and filtered in place. The search itself runs on
+ * LetsFG in the background: we start it, then follow it until offers arrive.
  */
 export function FlightSearch() {
   const router = useRouter();
@@ -133,6 +158,8 @@ export function FlightSearch() {
   const [stops, setStops] = React.useState<Stops>("any");
   // A search in the URL shows its summary; a fresh visit shows the form.
   const [editing, setEditing] = React.useState(!initial);
+  // Nothing searched yet: the full hero, the promises, routes and questions.
+  const landing = !initial && !searchId && !start.isPending;
 
   const form = useForm<FormValues, unknown, FlightSearchInput>({
     resolver: zodResolver(flightSearchSchema),
@@ -147,11 +174,13 @@ export function FlightSearch() {
       cabinClass: "economy",
     },
   });
-  const { errors } = form.formState;
+  const { errors, isSubmitted } = form.formState;
   const childAges = useWatch({ control: form.control, name: "childAges" }) ?? [];
   const departureDate = useWatch({ control: form.control, name: "departureDate" });
   const adults = Number(useWatch({ control: form.control, name: "adults" }) ?? 1);
   const infants = Number(useWatch({ control: form.control, name: "infants" }) ?? 0);
+  const cabin = (useWatch({ control: form.control, name: "cabinClass" }) ??
+    "economy") as Cabin;
 
   const run = React.useCallback(
     (input: FlightSearchInput) =>
@@ -206,343 +235,369 @@ export function FlightSearch() {
     fastest: best.fastest ? duration(totalMinutes(best.fastest)) : "",
     earliest: best.earliest ? localTime(departsAt(best.earliest)) : "",
   };
+  // One flight can't be "the cheapest" of anything.
+  const tagsFor = (offer: FlightOffer): OfferTag[] =>
+    filtered.length < 2
+      ? []
+      : [
+          ...(best.cheapest?.id === offer.id ? (["cheapest"] as const) : []),
+          ...(best.fastest?.id === offer.id ? (["fastest"] as const) : []),
+        ];
+
+  // Fields set from outside are checked again only once the form was sent.
+  const set = <K extends keyof FormValues>(name: K, value: FormValues[K]) =>
+    form.setValue(name as never, value as never, { shouldValidate: isSubmitted });
 
   const swap = () => {
     const { origin, destination } = form.getValues();
-    form.setValue("origin", destination);
-    form.setValue("destination", origin);
+    set("origin", destination);
+    set("destination", origin);
+  };
+
+  const addReturn = () => {
+    flushSync(() => setRoundTrip(true));
+    document.getElementById("flight-return")?.focus();
+  };
+
+  // A popular route fills From and To, then hands over to the dates.
+  const pickRoute = (route: PopularRoute) => {
+    rememberPlace(route.from, route.fromCity);
+    rememberPlace(route.to, route.toCity);
+    set("origin", route.from);
+    set("destination", route.to);
+    const depart = document.getElementById("flight-depart");
+    depart?.scrollIntoView({ block: "center", behavior: "smooth" });
+    depart?.focus({ preventScroll: true });
   };
 
   // City names come with the offers; until then the codes do.
   const firstSlice = search?.offers[0]?.slices[0];
 
   return (
-    <div className="grid gap-8">
-      {initial && !editing ? (
-        <SearchSummary
-          values={initial}
-          from={placeLabel(initial.origin.toUpperCase(), firstSlice?.origin)}
-          to={placeLabel(initial.destination.toUpperCase(), firstSlice?.destination)}
-          onChange={() => setEditing(true)}
-        />
-      ) : null}
-
-      {/* Hidden, not unmounted: "Search again" still reads its values. */}
-      <form
-        onSubmit={(e) => void submit(e)}
-        noValidate
-        aria-label={copy.form.search}
-        className={cn(
-          "grid gap-5 rounded-3xl border border-border/80 bg-card p-5 shadow-sm sm:p-7",
-          !editing && "hidden",
-        )}
-      >
-        <div className="flex gap-2" role="radiogroup" aria-label="Trip type">
-          {[
-            { label: copy.form.roundTrip, value: true },
-            { label: copy.form.oneWay, value: false },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={roundTrip === option.value}
-              onClick={() => setRoundTrip(option.value)}
-              className={cn(
-                "h-9 rounded-full px-4 text-[13px] font-medium transition-colors",
-                roundTrip === option.value
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid items-end gap-3 md:grid-cols-[1fr_auto_1fr]">
-          <div className="grid gap-1.5">
-            <Label htmlFor="flight-from">{copy.form.from}</Label>
-            <Controller
-              control={form.control}
-              name="origin"
-              render={({ field }) => (
-                <AirportField
-                  id="flight-from"
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder={copy.form.fromPlaceholder}
-                  invalid={Boolean(errors.origin)}
-                  describedBy="flight-from-error"
-                />
-              )}
-            />
-            <FieldError id="flight-from-error" message={errors.origin?.message} />
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={copy.form.swap}
-            onClick={swap}
-            className="mb-1 hidden justify-self-center md:inline-flex"
-          >
-            <ArrowLeftRight />
-          </Button>
-          <div className="grid gap-1.5">
-            <Label htmlFor="flight-to">{copy.form.to}</Label>
-            <Controller
-              control={form.control}
-              name="destination"
-              render={({ field }) => (
-                <AirportField
-                  id="flight-to"
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder={copy.form.toPlaceholder}
-                  invalid={Boolean(errors.destination)}
-                  describedBy="flight-to-error"
-                />
-              )}
-            />
-            <FieldError id="flight-to-error" message={errors.destination?.message} />
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="grid gap-1.5">
-            <Label htmlFor="flight-depart">{copy.form.depart}</Label>
-            <Input
-              id="flight-depart"
-              type="date"
-              min={today()}
-              {...form.register("departureDate")}
-              aria-invalid={Boolean(errors.departureDate)}
-            />
-            <FieldError message={errors.departureDate?.message} />
-          </div>
-          {roundTrip ? (
-            <div className="grid gap-1.5">
-              <Label htmlFor="flight-return">{copy.form.return}</Label>
-              <Input
-                id="flight-return"
-                type="date"
-                min={departureDate || today()}
-                {...form.register("returnDate", {
-                  setValueAs: (v: string) => v || undefined,
-                })}
-                aria-invalid={Boolean(errors.returnDate)}
-              />
-              <FieldError message={errors.returnDate?.message} />
-            </div>
-          ) : null}
-          <CountSelect
-            id="flight-adults"
-            label={copy.form.adults}
-            min={1}
-            max={9}
-            value={adults}
-            onChange={(n) => form.setValue("adults", n)}
+    <div className="grid gap-14 sm:gap-20">
+      <FlightsHero compact={!landing}>
+        {initial && !editing ? (
+          <SearchSummary
+            values={initial}
+            from={placeLabel(initial.origin.toUpperCase(), firstSlice?.origin)}
+            to={placeLabel(initial.destination.toUpperCase(), firstSlice?.destination)}
+            onChange={() => setEditing(true)}
           />
-          <CountSelect
-            id="flight-children"
-            label={copy.form.children}
-            min={0}
-            max={8}
-            value={childAges.length}
-            onChange={(n) =>
-              form.setValue(
-                "childAges",
-                n
-                  ? Array.from({ length: n }, (_, i) => Number(childAges[i] ?? 8))
-                  : undefined,
-              )
-            }
-          />
-          <div className="grid gap-1.5">
-            <Label htmlFor="flight-cabin">{copy.form.cabin}</Label>
-            <Controller
-              control={form.control}
-              name="cabinClass"
-              render={({ field }) => (
-                <Select value={field.value ?? "economy"} onValueChange={field.onChange}>
-                  <SelectTrigger id="flight-cabin">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(copy.form.cabins).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-        </div>
-
-        {childAges.length ? (
-          <div className="flex flex-wrap gap-3">
-            {childAges.map((age, i) => (
-              <CountSelect
-                key={i}
-                id={`flight-child-${i}`}
-                label={copy.form.childAge(i + 1)}
-                min={2}
-                max={11}
-                value={Number(age)}
-                onChange={(n) => {
-                  const next = [...childAges];
-                  next[i] = n;
-                  form.setValue("childAges", next);
-                }}
-              />
-            ))}
-          </div>
         ) : null}
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <CountSelect
-            id="flight-infants"
-            label={copy.form.infants}
-            min={0}
-            max={4}
-            value={infants}
-            onChange={(n) => form.setValue("infants", n, { shouldValidate: true })}
-            error={errors.infants?.message}
-          />
-          <div className="flex flex-wrap gap-2">
+        {/* Hidden, not unmounted: "Search again" still reads its values. */}
+        <form
+          onSubmit={(e) => void submit(e)}
+          noValidate
+          aria-label={copy.form.search}
+          className={cn(
+            "grid gap-4 rounded-3xl border border-border/60 bg-card p-4 shadow-2xl shadow-brand-950/15 sm:p-6",
+            !editing && "hidden",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="flex gap-2"
+              role="radiogroup"
+              aria-label={copy.form.tripType}
+            >
+              {[
+                { label: copy.form.roundTrip, value: true },
+                { label: copy.form.oneWay, value: false },
+              ].map((option) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={roundTrip === option.value}
+                  onClick={() => setRoundTrip(option.value)}
+                  className={cn(
+                    "h-9 rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    roundTrip === option.value
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-transparent bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
             {initial ? (
-              <Button type="button" variant="ghost" size="md" onClick={closeForm}>
+              <Button type="button" variant="ghost" size="sm" onClick={closeForm}>
                 <X className="size-4" />
                 {copy.results.summary.close}
               </Button>
             ) : null}
-            <Button
-              type="submit"
-              size="md"
-              isLoading={start.isPending}
-              loadingText={copy.form.searching}
-            >
-              <Search className="size-4" />
-              {copy.form.search}
-            </Button>
           </div>
-        </div>
-      </form>
 
-      {start.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {errorText(start.error, copy.progress.failed)}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {start.isPending ? (
-        <ResultsSkeleton />
-      ) : results.isError ? (
-        <SearchAgain
-          message={
-            results.error instanceof ApiError && results.error.status === 404
-              ? copy.progress.gone
-              : errorText(results.error, copy.progress.failed)
-          }
-          onClick={() => void submit()}
-        />
-      ) : !search ? (
-        searchId ? (
-          <ResultsSkeleton />
-        ) : null
-      ) : search.status === "searching" ? (
-        <SearchProgress search={search} />
-      ) : search.status === "failed" ? (
-        <SearchAgain message={copy.progress.failed} onClick={() => void submit()} />
-      ) : (
-        <section className="grid gap-4" aria-label="Results">
-          {!search.priced ? (
-            <Alert>
-              <AlertDescription>{copy.results.notPriced}</AlertDescription>
-            </Alert>
-          ) : null}
-          {search.stale ? (
-            <SearchAgain message={copy.results.stale} onClick={() => void submit()} />
-          ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">
-                {copy.results.title(offers.length)}
-              </h2>
-              {search.priced ? (
-                <p className="text-[12px] text-muted-foreground">
-                  {copy.results.estimate}
-                </p>
-              ) : null}
-            </div>
-            <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
-              <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any">{copy.results.anyStops}</SelectItem>
-                <SelectItem value="0">{copy.results.direct}</SelectItem>
-                <SelectItem value="1">{copy.results.oneStop}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {offers.length > 0 ? (
-            <div
-              role="group"
-              aria-label={copy.results.sortBy}
-              className="grid grid-cols-3 gap-2"
-            >
-              {sorts.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={sort === option}
-                  onClick={() => setSort(option)}
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]">
+            {/* From | To, one box, the swap button on the seam. */}
+            <div className="grid content-start gap-1.5 md:col-span-2 lg:col-span-1">
+              <div className={cn(fieldBox, "relative grid sm:grid-cols-2")}>
+                <div className={cn(fieldSlot, "h-16 pr-14 sm:pr-6")}>
+                  <Label htmlFor="flight-from" className={fieldLabel}>
+                    {copy.form.from}
+                  </Label>
+                  <Controller
+                    control={form.control}
+                    name="origin"
+                    render={({ field }) => (
+                      <AirportField
+                        id="flight-from"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder={copy.form.fromPlaceholder}
+                        invalid={Boolean(errors.origin)}
+                        describedBy="flight-from-error"
+                        className={bareInput}
+                      />
+                    )}
+                  />
+                </div>
+                <div
                   className={cn(
-                    "grid gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    sort === option
-                      ? "border-primary bg-primary/10 ring-1 ring-primary"
-                      : "border-border/80 bg-card hover:border-primary/50",
+                    fieldSlot,
+                    "h-16 border-t border-border/70 pr-14 sm:border-t-0 sm:border-l sm:pr-4 sm:pl-7",
                   )}
                 >
-                  <span
+                  <Label htmlFor="flight-to" className={fieldLabel}>
+                    {copy.form.to}
+                  </Label>
+                  <Controller
+                    control={form.control}
+                    name="destination"
+                    render={({ field }) => (
+                      <AirportField
+                        id="flight-to"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder={copy.form.toPlaceholder}
+                        invalid={Boolean(errors.destination)}
+                        describedBy="flight-to-error"
+                        className={bareInput}
+                      />
+                    )}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={copy.form.swap}
+                  onClick={swap}
+                  className="absolute top-1/2 right-4 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border bg-card text-primary shadow-sm transition-[transform,border-color] hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-95 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
+                >
+                  <ArrowLeftRight
+                    className="size-4 rotate-90 sm:rotate-0"
+                    aria-hidden
+                  />
+                </button>
+              </div>
+              <FieldError id="flight-from-error" message={errors.origin?.message} />
+              <FieldError id="flight-to-error" message={errors.destination?.message} />
+            </div>
+
+            {/* Depart | Return, one box; one-way offers to add a return. */}
+            <div className="grid content-start gap-1.5">
+              <div className={cn(fieldBox, "grid grid-cols-2")}>
+                <div className={cn(fieldSlot, "h-16")}>
+                  <Label htmlFor="flight-depart" className={fieldLabel}>
+                    {copy.form.depart}
+                  </Label>
+                  <Input
+                    id="flight-depart"
+                    type="date"
+                    min={today()}
+                    {...form.register("departureDate")}
+                    aria-invalid={Boolean(errors.departureDate)}
+                    className={bareInput}
+                  />
+                </div>
+                <div className={cn(fieldSlot, "h-16 border-l border-border/70")}>
+                  {roundTrip ? (
+                    <>
+                      <Label htmlFor="flight-return" className={fieldLabel}>
+                        {copy.form.return}
+                      </Label>
+                      <Input
+                        id="flight-return"
+                        type="date"
+                        min={departureDate || today()}
+                        {...form.register("returnDate", {
+                          setValueAs: (v: string) => v || undefined,
+                        })}
+                        aria-invalid={Boolean(errors.returnDate)}
+                        className={bareInput}
+                      />
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={addReturn}
+                      className="grid gap-0.5 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <span className={fieldLabel}>{copy.form.return}</span>
+                      <span className="flex h-6 items-center gap-1 text-[14px] font-semibold whitespace-nowrap text-primary">
+                        <Plus className="size-4" aria-hidden />
+                        {copy.form.addReturn}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              <FieldError message={errors.departureDate?.message} />
+              <FieldError message={errors.returnDate?.message} />
+            </div>
+
+            <TravellersPicker
+              id="flight-travellers"
+              className="content-start"
+              value={{ adults, childAges: childAges.map(Number), infants, cabin }}
+              onChange={(next) => {
+                set("adults", next.adults);
+                set("childAges", next.childAges.length ? next.childAges : undefined);
+                set("infants", next.infants);
+                set("cabinClass", next.cabin);
+              }}
+              error={
+                errors.infants?.message ??
+                errors.adults?.message ??
+                errors.childAges?.message
+              }
+            />
+
+            <Button
+              type="submit"
+              size="lg"
+              isLoading={start.isPending}
+              loadingText={copy.form.searching}
+              className="h-14 rounded-2xl px-7 text-[15px] md:col-span-2 lg:col-span-1 lg:h-16"
+            >
+              <Search className="size-5" />
+              {copy.form.searchShort}
+            </Button>
+          </div>
+        </form>
+
+        {start.isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {errorText(start.error, copy.progress.failed)}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {start.isPending ? (
+          <ResultsSkeleton />
+        ) : results.isError ? (
+          <SearchAgain
+            message={
+              results.error instanceof ApiError && results.error.status === 404
+                ? copy.progress.gone
+                : errorText(results.error, copy.progress.failed)
+            }
+            onClick={() => void submit()}
+          />
+        ) : !search ? (
+          searchId ? (
+            <ResultsSkeleton />
+          ) : null
+        ) : search.status === "searching" ? (
+          <SearchProgress search={search} />
+        ) : search.status === "failed" ? (
+          <SearchAgain message={copy.progress.failed} onClick={() => void submit()} />
+        ) : (
+          <section className="grid gap-4" aria-label="Results">
+            {!search.priced ? (
+              <Alert>
+                <AlertDescription>{copy.results.notPriced}</AlertDescription>
+              </Alert>
+            ) : null}
+            {search.stale ? (
+              <SearchAgain message={copy.results.stale} onClick={() => void submit()} />
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {copy.results.title(offers.length)}
+                </h2>
+                {search.priced ? (
+                  <p className="text-[12px] text-muted-foreground">
+                    {copy.results.estimate}
+                  </p>
+                ) : null}
+              </div>
+              <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
+                <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">{copy.results.anyStops}</SelectItem>
+                  <SelectItem value="0">{copy.results.direct}</SelectItem>
+                  <SelectItem value="1">{copy.results.oneStop}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {offers.length > 0 ? (
+              <div
+                role="group"
+                aria-label={copy.results.sortBy}
+                className="grid grid-cols-3 gap-2"
+              >
+                {sorts.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={sort === option}
+                    onClick={() => setSort(option)}
                     className={cn(
-                      "text-[12px] font-medium",
-                      sort === option ? "text-primary" : "text-muted-foreground",
+                      "grid gap-0.5 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-4 sm:py-3",
+                      sort === option
+                        ? "border-primary bg-primary/10 ring-1 ring-primary"
+                        : "border-border/80 bg-card hover:border-primary/50",
                     )}
                   >
-                    {sortLabel[option]}
-                  </span>
-                  <span className="text-[14px] font-semibold tabular-nums sm:text-[15px]">
-                    {chipValue[option]}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {offers.length === 0 ? (
-            <EmptyState
-              icon={PlaneTakeoff}
-              title={copy.results.emptyTitle}
-              description={copy.results.empty}
-            />
-          ) : (
-            offers.map((offer) => (
-              <OfferCard
-                key={offer.id}
-                offer={offer}
-                searchId={search.id}
-                bookable={search.priced && !search.stale}
+                    <span
+                      className={cn(
+                        "text-[12px] font-medium",
+                        sort === option ? "text-primary" : "text-muted-foreground",
+                      )}
+                    >
+                      {sortLabel[option]}
+                    </span>
+                    <span className="text-[14px] font-semibold tabular-nums sm:text-[16px]">
+                      {chipValue[option]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {offers.length === 0 ? (
+              <EmptyState
+                icon={PlaneTakeoff}
+                title={copy.results.emptyTitle}
+                description={copy.results.empty}
               />
-            ))
-          )}
-        </section>
-      )}
+            ) : (
+              offers.map((offer) => (
+                <OfferCard
+                  key={offer.id}
+                  offer={offer}
+                  searchId={search.id}
+                  bookable={search.priced && !search.stale}
+                  tags={tagsFor(offer)}
+                />
+              ))
+            )}
+          </section>
+        )}
+      </FlightsHero>
+
+      {landing ? (
+        <Container className="grid gap-14 sm:gap-20">
+          <TrustPoints />
+          <PopularRoutes onPick={pickRoute} />
+          <FlightsFaq />
+        </Container>
+      ) : null}
     </div>
   );
 }
@@ -566,7 +621,7 @@ function SearchSummary({
   return (
     <section
       aria-label={copy.results.summary.change}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-sm sm:px-5"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border/60 bg-card px-5 py-4 shadow-2xl shadow-brand-950/15 sm:px-6"
     >
       <div className="min-w-0">
         <p className="text-[15px] font-semibold">
@@ -645,41 +700,4 @@ function FieldError({ id, message }: { id?: string; message?: string }) {
       {message}
     </p>
   ) : null;
-}
-
-function CountSelect({
-  id,
-  label,
-  min,
-  max,
-  value,
-  onChange,
-  error,
-}: {
-  id: string;
-  label: string;
-  min: number;
-  max: number;
-  value: number;
-  onChange: (n: number) => void;
-  error?: string;
-}) {
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-        <SelectTrigger id={id} className="min-w-[120px]" aria-invalid={Boolean(error)}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => (
-            <SelectItem key={n} value={String(n)}>
-              {n}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <FieldError message={error} />
-    </div>
-  );
 }
