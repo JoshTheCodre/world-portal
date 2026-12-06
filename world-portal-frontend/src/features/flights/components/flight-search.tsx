@@ -4,7 +4,14 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftRight, PlaneTakeoff, RefreshCw, Search } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Pencil,
+  PlaneTakeoff,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
@@ -28,16 +35,25 @@ import {
 } from "@/features/flights/api/use-flights";
 import { AirportField } from "@/features/flights/components/airport-field";
 import { OfferCard } from "@/features/flights/components/offer-card";
+import { duration, localDate, localTime, usd } from "@/features/flights/format";
+import {
+  bestOf,
+  departsAt,
+  maxStops,
+  placeLabel,
+  type Sort,
+  sortOffers,
+  totalMinutes,
+} from "@/features/flights/results";
 import type {
   FlightOffer,
   FlightSearch as FlightSearchView,
 } from "@/features/flights/types";
 import { ApiError } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { type FlightSearchInput, flightSearchSchema } from "@/validations/flights";
 
 type FormValues = z.input<typeof flightSearchSchema>;
-type Sort = "cheapest" | "fastest";
 type Stops = "any" | "0" | "1";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -81,17 +97,25 @@ function toParams(v: FlightSearchInput) {
   return p.toString();
 }
 
-const totalMinutes = (o: FlightOffer) =>
-  o.slices.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
-const maxStops = (o: FlightOffer) => Math.max(...o.slices.map((s) => s.stops));
+/** What the traveller pays for an offer, as shown on its card. */
+const priceText = (o: FlightOffer) =>
+  o.price ? usd(o.price.total) : formatCurrency(Number(o.totalAmount), o.totalCurrency);
+
+const sorts: Sort[] = ["cheapest", "fastest", "earliest"];
+const sortLabel: Record<Sort, string> = {
+  cheapest: copy.results.sortCheapest,
+  fastest: copy.results.sortFastest,
+  earliest: copy.results.sortEarliest,
+};
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError || error instanceof Error ? error.message : fallback;
 
 /**
  * Search flights, then pick one. The search runs on LetsFG in the background:
- * we start it, then follow its progress until the offers arrive. Results are
- * sorted and filtered in place.
+ * we start it, then follow its progress until the offers arrive. Once a
+ * search is under way the form folds into a one-line summary ("Change
+ * search" opens it again), and the results are sorted and filtered in place.
  */
 export function FlightSearch() {
   const router = useRouter();
@@ -107,6 +131,8 @@ export function FlightSearch() {
   const [roundTrip, setRoundTrip] = React.useState(Boolean(initial?.returnDate));
   const [sort, setSort] = React.useState<Sort>("cheapest");
   const [stops, setStops] = React.useState<Stops>("any");
+  // A search in the URL shows its summary; a fresh visit shows the form.
+  const [editing, setEditing] = React.useState(!initial);
 
   const form = useForm<FormValues, unknown, FlightSearchInput>({
     resolver: zodResolver(flightSearchSchema),
@@ -148,21 +174,38 @@ export function FlightSearch() {
     if (parsed.success) run(parsed.data);
   }, [initial, searchId, run]);
 
-  const submit = form.handleSubmit((values) => {
-    run(roundTrip ? values : { ...values, returnDate: undefined });
-  });
+  // A form that can't be sent opens up, so its errors are seen.
+  const submit = form.handleSubmit(
+    (values) => {
+      setEditing(false);
+      run(roundTrip ? values : { ...values, returnDate: undefined });
+    },
+    () => setEditing(true),
+  );
 
-  const offers = React.useMemo(() => {
-    const list = (search?.status === "complete" ? search.offers : []).filter(
-      (o) => stops === "any" || maxStops(o) <= Number(stops),
-    );
-    return list.sort((a, b) =>
-      sort === "cheapest"
-        ? Number(a.price?.total ?? a.totalAmount) -
-          Number(b.price?.total ?? b.totalAmount)
-        : totalMinutes(a) - totalMinutes(b),
-    );
-  }, [search, sort, stops]);
+  // Close puts back the search on screen, so the summary and form agree.
+  const closeForm = () => {
+    if (initial) {
+      form.reset(initial);
+      setRoundTrip(Boolean(initial.returnDate));
+    }
+    setEditing(false);
+  };
+
+  const filtered = React.useMemo(
+    () =>
+      (search?.status === "complete" ? search.offers : []).filter(
+        (o) => stops === "any" || maxStops(o) <= Number(stops),
+      ),
+    [search, stops],
+  );
+  const offers = React.useMemo(() => sortOffers(filtered, sort), [filtered, sort]);
+  const best = React.useMemo(() => bestOf(filtered), [filtered]);
+  const chipValue: Record<Sort, string> = {
+    cheapest: best.cheapest ? priceText(best.cheapest) : "",
+    fastest: best.fastest ? duration(totalMinutes(best.fastest)) : "",
+    earliest: best.earliest ? localTime(departsAt(best.earliest)) : "",
+  };
 
   const swap = () => {
     const { origin, destination } = form.getValues();
@@ -170,12 +213,29 @@ export function FlightSearch() {
     form.setValue("destination", origin);
   };
 
+  // City names come with the offers; until then the codes do.
+  const firstSlice = search?.offers[0]?.slices[0];
+
   return (
     <div className="grid gap-8">
+      {initial && !editing ? (
+        <SearchSummary
+          values={initial}
+          from={placeLabel(initial.origin.toUpperCase(), firstSlice?.origin)}
+          to={placeLabel(initial.destination.toUpperCase(), firstSlice?.destination)}
+          onChange={() => setEditing(true)}
+        />
+      ) : null}
+
+      {/* Hidden, not unmounted: "Search again" still reads its values. */}
       <form
         onSubmit={(e) => void submit(e)}
         noValidate
-        className="grid gap-5 rounded-3xl border border-border/80 bg-card p-5 shadow-sm sm:p-7"
+        aria-label={copy.form.search}
+        className={cn(
+          "grid gap-5 rounded-3xl border border-border/80 bg-card p-5 shadow-sm sm:p-7",
+          !editing && "hidden",
+        )}
       >
         <div className="flex gap-2" role="radiogroup" aria-label="Trip type">
           {[
@@ -352,15 +412,23 @@ export function FlightSearch() {
             onChange={(n) => form.setValue("infants", n, { shouldValidate: true })}
             error={errors.infants?.message}
           />
-          <Button
-            type="submit"
-            size="md"
-            isLoading={start.isPending}
-            loadingText={copy.form.searching}
-          >
-            <Search className="size-4" />
-            {copy.form.search}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {initial ? (
+              <Button type="button" variant="ghost" size="md" onClick={closeForm}>
+                <X className="size-4" />
+                {copy.results.summary.close}
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              size="md"
+              isLoading={start.isPending}
+              loadingText={copy.form.searching}
+            >
+              <Search className="size-4" />
+              {copy.form.search}
+            </Button>
+          </div>
         </div>
       </form>
 
@@ -412,28 +480,51 @@ export function FlightSearch() {
                 </p>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
-                <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">{copy.results.anyStops}</SelectItem>
-                  <SelectItem value="0">{copy.results.direct}</SelectItem>
-                  <SelectItem value="1">{copy.results.oneStop}</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-                <SelectTrigger className="h-9 w-[130px]" aria-label="Sort">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cheapest">{copy.results.sortCheapest}</SelectItem>
-                  <SelectItem value="fastest">{copy.results.sortFastest}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
+              <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">{copy.results.anyStops}</SelectItem>
+                <SelectItem value="0">{copy.results.direct}</SelectItem>
+                <SelectItem value="1">{copy.results.oneStop}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+          {offers.length > 0 ? (
+            <div
+              role="group"
+              aria-label={copy.results.sortBy}
+              className="grid grid-cols-3 gap-2"
+            >
+              {sorts.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={sort === option}
+                  onClick={() => setSort(option)}
+                  className={cn(
+                    "grid gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    sort === option
+                      ? "border-primary bg-primary/10 ring-1 ring-primary"
+                      : "border-border/80 bg-card hover:border-primary/50",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "text-[12px] font-medium",
+                      sort === option ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    {sortLabel[option]}
+                  </span>
+                  <span className="text-[14px] font-semibold tabular-nums sm:text-[15px]">
+                    {chipValue[option]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           {offers.length === 0 ? (
             <EmptyState
               icon={PlaneTakeoff}
@@ -453,6 +544,54 @@ export function FlightSearch() {
         </section>
       )}
     </div>
+  );
+}
+
+/** The search on screen, folded to one line, with a way to change it. */
+function SearchSummary({
+  values,
+  from,
+  to,
+  onChange,
+}: {
+  values: FormValues;
+  from: string;
+  to: string;
+  onChange: () => void;
+}) {
+  const dates = values.returnDate
+    ? `${localDate(values.departureDate)} – ${localDate(values.returnDate)}`
+    : `${localDate(values.departureDate)} · ${copy.results.summary.oneWay}`;
+  const cabin = copy.form.cabins[values.cabinClass ?? "economy"];
+  return (
+    <section
+      aria-label={copy.results.summary.change}
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 shadow-sm sm:px-5"
+    >
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold">
+          {from}
+          <span aria-hidden> → </span>
+          <span className="sr-only"> to </span>
+          {to}
+        </p>
+        <p className="text-[12.5px] text-muted-foreground">
+          {[
+            dates,
+            copy.results.summary.travellers(
+              Number(values.adults ?? 1),
+              values.childAges?.length ?? 0,
+              Number(values.infants ?? 0),
+            ),
+            cabin,
+          ].join(" · ")}
+        </p>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={onChange}>
+        <Pencil className="size-4" />
+        {copy.results.summary.change}
+      </Button>
+    </section>
   );
 }
 

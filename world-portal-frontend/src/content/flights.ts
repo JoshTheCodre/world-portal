@@ -53,17 +53,61 @@ export const flights = {
   progress: {
     title: "Asking the airlines",
     body: "Fares come back from many airlines at once. This usually takes under a minute.",
+    /**
+     * LetsFG's progress line is written for developers ("49 offers so far,
+     * still enriching Google Flights, 3 connectors running"). Only the count
+     * is ours to show; anything else falls back to the plain body.
+     */
     checked: (progress: string) => {
-      const match = /^(\d+)\/(\d+)$/.exec(progress);
-      return match ? `Checked ${match[1]} of ${match[2]} sources` : progress;
+      const found = /(\d+)\s+offers?\b/i.exec(progress);
+      if (found && Number(found[1]) > 0) {
+        const n = Number(found[1]);
+        return n === 1 ? "Found 1 flight so far…" : `Found ${n} flights so far…`;
+      }
+      const match = /^(\d+)\/(\d+)$/.exec(progress.trim());
+      return match
+        ? `Checked ${match[1]} of ${match[2]} airlines…`
+        : "Fares come back from many airlines at once. This usually takes under a minute.";
     },
     failed: "The search didn't finish. Please try again.",
     gone: "That search has expired. Search again for current prices.",
   },
   results: {
     title: (n: number) => (n === 1 ? "1 flight" : `${n} flights`),
+    /** The folded search, above the results. */
+    summary: {
+      oneWay: "One way",
+      travellers: (adults: number, children: number, infants: number) =>
+        [
+          adults === 1 ? "1 adult" : `${adults} adults`,
+          children ? (children === 1 ? "1 child" : `${children} children`) : null,
+          infants ? (infants === 1 ? "1 infant" : `${infants} infants`) : null,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      change: "Change search",
+      close: "Close",
+    },
+    sortBy: "Sort flights",
     sortCheapest: "Cheapest",
     sortFastest: "Fastest",
+    sortEarliest: "Earliest",
+    details: {
+      show: "Details",
+      hide: "Hide details",
+      flight: (carrier: string, number: string) => `${carrier} ${number}`.trim(),
+      layover: (place: string, time: string) =>
+        time ? `Change planes in ${place} · ${time}` : `Change planes in ${place}`,
+      baggage: "Baggage",
+      checkedBag: (price: string, estimate: boolean) =>
+        `Checked bag: ${price}${estimate ? " (estimate)" : ""}`,
+      noCheckedBag: "Checked bag: not listed for this fare",
+      rules: "Fare rules",
+      refunds: "Refunds",
+      changes: "Changes",
+      unknownRule: "Not listed for this fare",
+      estimate: "These are estimates; the airline's own rules apply.",
+    },
     anyStops: "Any stops",
     direct: "Direct only",
     oneStop: "Up to 1 stop",
@@ -91,7 +135,48 @@ export const flights = {
     missingSearch: "Open this flight from your search results.",
     priceHolds: (time: string) => `This price holds for ${time}.`,
     expired:
-      "This price has expired. Go back and open the flight again for the current price.",
+      "This price has expired. Get a new price to carry on; what you typed stays.",
+    newPrice: "Get a new price",
+    gettingPrice: "Getting a new price",
+    priceSame: "Same price, held for you again.",
+    priceChanged: (from: string, to: string) =>
+      `The price changed from ${from} to ${to}. Check it before you pay.`,
+    /** When the held price runs out: carry on with a new one, or search again. */
+    priceEnded: {
+      title: "Your held price has run out",
+      body: "We hold a price for 15 minutes. Get a new one to carry on; everything you typed stays.",
+      tooOld:
+        "These fares are too old to price again. Start a new search to see today's prices.",
+      newSearch: "Start a new search",
+      notNow: "Not now",
+    },
+    heldFor: (time: string) => `Price held for ${time}`,
+    heldEnded: "Price hold ended",
+    payNow: "Pay now",
+    /** Numbered steps, in order (Wakanow-style progress, our own words). */
+    steps: {
+      flight: "Your flight",
+      travellers: "Travellers",
+      contact: "Contact",
+      pay: "Pay",
+      label: "Checkout steps",
+      number: (n: number) => `Step ${n}: `,
+      done: "done",
+      todo: "to do",
+    },
+    payLocked: "Fill in the travellers and contact details to pay.",
+    phoneCode: "Country code",
+    phoneNumber: "Phone number",
+    phoneHint: "We text you if the airline changes your flight.",
+    /** Shown instead of an error when the wallet is short (HTTP 402). */
+    lowBalance: {
+      title: "Top up to book this flight",
+      need: (amount: string) => `You need ${amount}`,
+      body: "Your WorldStreet Dollar Account is a little short for this flight. Nothing was taken. Add money in WorldStreet, then come back here: your details are saved.",
+      topUp: "Add money in WorldStreet",
+      retry: "I've added money, pay now",
+      newTab: "(opens in a new tab)",
+    },
     fare: "Fare",
     fee: (percent: string) => `E-Embassy service fee (${percent}%)`,
     total: "Total",
@@ -122,13 +207,10 @@ export const flights = {
     contact: "Contact for the booking",
     contactBody: "We send the booking code and updates here.",
     email: "Email",
-    phone: "Phone (international, e.g. +2348012345678)",
     pay: (amount: string) => `Pay ${amount} from wallet`,
     confirmTitle: (amount: string) => `Pay ${amount} from your WorldStreet wallet?`,
     confirmBody: (amount: string) =>
       `We take ${amount} from your WorldStreet Dollar Account now. If the airline can't issue your ticket, the full amount goes straight back to your wallet.`,
-    notEnough:
-      "Your WorldStreet Dollar Account doesn't have enough for this flight. Add money in WorldStreet, then try again.",
     noChanges:
       "Tickets can't be changed or cancelled on the site. Contact us if your plans change.",
     confirmAction: "Pay and book",
@@ -148,6 +230,16 @@ export const flights = {
     pendingTitle: "Issuing your ticket",
     pendingBody: (amount: string) =>
       `The airline is issuing your ticket. You've paid ${amount}; if the airline says no, it all comes back to your wallet. This page updates on its own; it usually takes a few minutes, and we'll email you when it's done.`,
+    /** The progress tracker on a live booking. */
+    tracker: {
+      label: "Booking progress",
+      paid: "Paid",
+      ticketing: "Issuing ticket",
+      confirmed: "Confirmed",
+      done: "done",
+      now: "in progress",
+      next: "next",
+    },
     failedTitle: "This booking didn't go through",
     money: {
       none: "Nothing was taken from your wallet.",
