@@ -74,8 +74,13 @@ export default function PassportPage() {
 
         {/* Info Cards Grid Below Form */}
         <div className="mt-14 grid gap-6 md:grid-cols-2">
-          <Card variant="solid" radius="2xl" padding="lg" className="gap-0 bg-muted/20 border-border/70">
-            <h2 className="text-[17px] font-semibold tracking-tight text-ink-900 flex items-center gap-2">
+          <Card
+            variant="solid"
+            radius="2xl"
+            padding="lg"
+            className="gap-0 border-border/70 bg-muted/20"
+          >
+            <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-ink-900">
               <ShieldCheck className="size-5 text-primary" />
               What You Will Need
             </h2>
@@ -93,22 +98,27 @@ export default function PassportPage() {
             </ul>
           </Card>
 
-          <Card variant="solid" radius="2xl" padding="lg" className="gap-0 bg-muted/20 border-border/70">
-            <h2 className="text-[17px] font-semibold tracking-tight text-ink-900 flex items-center gap-2">
+          <Card
+            variant="solid"
+            radius="2xl"
+            padding="lg"
+            className="gap-0 border-border/70 bg-muted/20"
+          >
+            <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-ink-900">
               <Sparkles className="size-5 text-primary" />
               How It Works
             </h2>
             <ol className="mt-4 grid gap-3">
               {steps.map((step, i) => (
                 <li key={step.title} className="flex items-start gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[11.5px] font-bold text-primary mt-0.5">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[11.5px] font-bold text-primary">
                     {i + 1}
                   </span>
                   <div>
                     <p className="text-[13.5px] font-semibold text-ink-900">
                       {step.title}
                     </p>
-                    <p className="text-[12.5px] leading-normal text-muted-foreground mt-0.5">
+                    <p className="mt-0.5 text-[12.5px] leading-normal text-muted-foreground">
                       {step.body}
                     </p>
                   </div>

@@ -40,13 +40,15 @@ export function formatMultiCurrencyInline(
   if (!amountsByCurrency) return formatCurrency(fallbackSingleAmount, fallbackCurrency);
 
   const entries = Object.entries(amountsByCurrency).filter(([_, amt]) => amt > 0);
-  if (entries.length === 0) return formatCurrency(fallbackSingleAmount, fallbackCurrency);
+  if (entries.length === 0)
+    return formatCurrency(fallbackSingleAmount, fallbackCurrency);
 
   return entries.map(([cur, amt]) => formatCurrency(amt, cur)).join(" + ");
 }
 
 export function formatWithCommas(value: number | string | null | undefined): string {
-  if (value === null || value === undefined || value === "" || Number.isNaN(value)) return "";
+  if (value === null || value === undefined || value === "" || Number.isNaN(value))
+    return "";
   const numStr = value.toString().replace(/,/g, "");
   const parts = numStr.split(".");
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");

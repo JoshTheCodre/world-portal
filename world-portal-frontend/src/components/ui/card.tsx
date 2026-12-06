@@ -13,7 +13,6 @@ const cardVariants = cva("relative flex flex-col", {
       solid: "border border-border/70 bg-card text-card-foreground !shadow-none",
       outlined: "border border-border/70 bg-card text-card-foreground !shadow-none",
       ghost: "",
-
     },
     radius: {
       md: "rounded-xl",

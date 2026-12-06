@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Mail, KeyRound } from "lucide-react";
+import { ArrowRight, KeyRound, Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { agencyAuth } from "@/content/agency";
-import { useAgencySendOtp, useAgencySignup } from "@/features/agency/api/use-agency-auth";
+import {
+  useAgencySendOtp,
+  useAgencySignup,
+} from "@/features/agency/api/use-agency-auth";
 import { CountrySelect } from "@/features/trip/components/country-select";
 import { ApiError } from "@/lib/api-client";
 import { countryName } from "@/lib/countries";
@@ -124,7 +127,10 @@ export function AgencySignupForm() {
         ) : null}
 
         {successMessage && !error ? (
-          <Alert variant="default" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <Alert
+            variant="default"
+            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          >
             <AlertDescription>{successMessage}</AlertDescription>
           </Alert>
         ) : null}
@@ -136,7 +142,11 @@ export function AgencySignupForm() {
             <FormItem>
               <FormLabel required>{agencyAuth.fields.agencyName}</FormLabel>
               <FormControl>
-                <Input autoComplete="organization" disabled={otpSent || isPending} {...field} />
+                <Input
+                  autoComplete="organization"
+                  disabled={otpSent || isPending}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -151,7 +161,11 @@ export function AgencySignupForm() {
               <FormItem>
                 <FormLabel required>{agencyAuth.fields.contactName}</FormLabel>
                 <FormControl>
-                  <Input autoComplete="name" disabled={otpSent || isPending} {...field} />
+                  <Input
+                    autoComplete="name"
+                    disabled={otpSent || isPending}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -165,7 +179,12 @@ export function AgencySignupForm() {
               <FormItem>
                 <FormLabel required>{agencyAuth.fields.phone}</FormLabel>
                 <FormControl>
-                  <Input type="tel" autoComplete="tel" disabled={otpSent || isPending} {...field} />
+                  <Input
+                    type="tel"
+                    autoComplete="tel"
+                    disabled={otpSent || isPending}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -181,12 +200,17 @@ export function AgencySignupForm() {
               <FormLabel required>{agencyAuth.fields.email}</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <Input type="email" autoComplete="email" disabled={otpSent || isPending} {...field} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    disabled={otpSent || isPending}
+                    {...field}
+                  />
                   {otpSent && (
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-primary underline"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-primary underline"
                     >
                       Change
                     </button>
@@ -210,7 +234,7 @@ export function AgencySignupForm() {
                   field.onChange(code);
                   form.setValue("country", countryName(code), {
                     shouldValidate: true,
-                    });
+                  });
                 }}
               />
               <FormMessage />

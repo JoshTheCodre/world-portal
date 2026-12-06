@@ -122,7 +122,8 @@ export function AssignmentsTable() {
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {assignment.destination?.city || "Destination City"}, {assignment.destination?.country || "Country"}
+                    {assignment.destination?.city || "Destination City"},{" "}
+                    {assignment.destination?.country || "Country"}
                   </TableCell>
                   <TableCell className="text-[12.5px] whitespace-nowrap text-muted-foreground">
                     {formatDate(assignment.startsAt, {
