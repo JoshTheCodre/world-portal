@@ -1,3 +1,4 @@
+import { flights } from "@/content/flights";
 import { countryName } from "@/lib/countries";
 
 export type PassportAnswer = "yes" | "expiring" | "no";
@@ -28,6 +29,19 @@ export const extraLabels: Record<Extra, string> = {
   experiences: "Tours and things to do",
 };
 
+export type PlanOptions = {
+  /**
+   * Flight booking is open (`flightsEnabled`, NEXT_PUBLIC_FLIGHTS_ENABLED).
+   * A parameter rather than an import so the plan stays a pure function.
+   */
+  flightsOpen?: boolean;
+};
+
+/** Whether an extra can be booked today. Hotels and tours are not open yet. */
+export function isExtraOpen(extra: Extra, options: PlanOptions = {}) {
+  return extra === "flights" && options.flightsOpen === true;
+}
+
 /**
  * Turns the answers into an ordered plan.
  *
@@ -36,7 +50,7 @@ export const extraLabels: Record<Extra, string> = {
  * fixed first or the visa application is wasted. Flights are last because
  * booking them before you have permission to enter is how people lose money.
  */
-export function buildPlan(answers: TripAnswers): PlanStep[] {
+export function buildPlan(answers: TripAnswers, options: PlanOptions = {}): PlanStep[] {
   const { passport, visa, extras, destination } = answers;
   const where = countryName(destination) || "your destination";
   const steps: PlanStep[] = [];
@@ -100,7 +114,32 @@ export function buildPlan(answers: TripAnswers): PlanStep[] {
   }
 
   // 3. Everything else, only if they asked for it.
-  if (extras.includes("flights") || extras.includes("hotels")) {
+  if (isExtraOpen("flights", options)) {
+    // Flights are open: their own step, straight to the search. Still after
+    // the paperwork, and "next" rather than "now", because booking before the
+    // visa is how people lose money. Hotels stay "soon" on their own.
+    if (extras.includes("flights")) {
+      const paperworkOpen = steps.some((s) => s.state === "now" || s.state === "next");
+      steps.push({
+        id: "flights",
+        title: flights.planner.title,
+        body: paperworkOpen ? flights.planner.bodyAfterVisa : flights.planner.body,
+        href: "/flights",
+        cta: flights.planner.cta,
+        state: "next",
+      });
+    }
+    if (extras.includes("hotels")) {
+      steps.push({
+        id: "hotels",
+        title: "Find somewhere to stay",
+        body: "We will quote real prices the same day and hold them while you decide. Opening shortly — we will contact you the moment it is live.",
+        href: "/services/hotels",
+        cta: "See how it will work",
+        state: "soon",
+      });
+    }
+  } else if (extras.includes("flights") || extras.includes("hotels")) {
     const both = extras.includes("flights") && extras.includes("hotels");
     steps.push({
       id: "flights-hotels",

@@ -2,6 +2,7 @@ import {
   FileCheck2,
   LayoutDashboard,
   type LucideIcon,
+  Plane,
   Settings,
   Users,
 } from "lucide-react";
@@ -26,6 +27,11 @@ export const applicantNav: ApplicantNavItem[] = [
     icon: FileCheck2,
   },
   {
+    title: "My Flights",
+    href: "/applicant/flights",
+    icon: Plane,
+  },
+  {
     title: "Hired Professionals",
     href: "/applicant/hires",
     icon: Users,
@@ -36,4 +42,3 @@ export const applicantNav: ApplicantNavItem[] = [
     icon: Settings,
   },
 ];
-

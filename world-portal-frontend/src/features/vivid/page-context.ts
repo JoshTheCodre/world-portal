@@ -7,6 +7,8 @@
  * form bridge's live state.
  */
 
+import { flightsEnabled } from "@/config/env";
+
 export type PageInfo = {
   name: string;
   /** What is on screen. */
@@ -18,11 +20,24 @@ export type PageInfo = {
 const PAGES: Record<string, PageInfo> = {
   "/": {
     name: "E-Embassy home",
-    summary:
-      "The landing page: passports, visas (eVisa, ETA and T.Visa), flights & hotels and experiences (both coming soon), hiring a professional at the destination, how it works, FAQ, and a section for agencies.",
-    actions:
-      "Start the trip planner, start a visa or passport application, browse professionals.",
+    summary: flightsEnabled
+      ? "The landing page: passports, visas (eVisa, ETA and T.Visa), flights (open: search and book), hotels and experiences (both coming soon), hiring a professional at the destination, how it works, FAQ, and a section for agencies."
+      : "The landing page: passports, visas (eVisa, ETA and T.Visa), flights & hotels and experiences (both coming soon), hiring a professional at the destination, how it works, FAQ, and a section for agencies.",
+    actions: flightsEnabled
+      ? "Start the trip planner, start a visa or passport application, search flights, browse professionals."
+      : "Start the trip planner, start a visa or passport application, browse professionals.",
   },
+  ...(flightsEnabled
+    ? {
+        "/flights": {
+          name: "Flights",
+          summary:
+            "Flight search, checkout and the applicant's flight bookings. Fares are in US dollars with an approximate naira figure, and are paid from the WorldStreet wallet.",
+          actions:
+            "Search by from, to, dates and travellers; pick a fare; book and pay from the wallet; open a booking.",
+        },
+      }
+    : {}),
   "/start": {
     name: "Trip planner",
     summary:
@@ -52,8 +67,9 @@ const PAGES: Record<string, PageInfo> = {
   },
   "/services": {
     name: "Service page",
-    summary:
-      "A service that is launching soon (flights, hotels or experiences), with a waitlist.",
+    summary: flightsEnabled
+      ? "A service that is launching soon (hotels or experiences), with a waitlist."
+      : "A service that is launching soon (flights, hotels or experiences), with a waitlist.",
   },
   "/applicant": {
     name: "Applicant dashboard",
