@@ -14,7 +14,7 @@ export const siteConfig = {
     phone: "+1 980 971-24-19",
     email: "hello@e-embassy.com",
     address: "1901 Thornridge Cir. Shiloh, Hawaii 81063",
-    hours: "/ Everyday",
+    hours: "Open every day",
     whatsapp: "+19809712419",
   },
   social: {
