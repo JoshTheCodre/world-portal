@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Plus, Pencil, Loader2 } from "lucide-react";
+
+import { Building2, Plus } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,10 +16,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+
 import {
+  type BankAccount,
   useCreateBankAccount,
   useUpdateBankAccount,
-  type BankAccount,
 } from "../api/bank-accounts";
 
 type Props = {
@@ -30,13 +33,21 @@ export function AddBankAccountModal({ accountToEdit, trigger }: Props) {
   const isEditing = Boolean(accountToEdit);
 
   const [bankName, setBankName] = React.useState(accountToEdit?.bankName ?? "");
-  const [accountName, setAccountName] = React.useState(accountToEdit?.accountName ?? "");
-  const [accountNumber, setAccountNumber] = React.useState(accountToEdit?.accountNumber ?? "");
+  const [accountName, setAccountName] = React.useState(
+    accountToEdit?.accountName ?? "",
+  );
+  const [accountNumber, setAccountNumber] = React.useState(
+    accountToEdit?.accountNumber ?? "",
+  );
   const [swiftCode, setSwiftCode] = React.useState(accountToEdit?.swiftCode ?? "");
   const [iban, setIban] = React.useState(accountToEdit?.iban ?? "");
-  const [routingNumber, setRoutingNumber] = React.useState(accountToEdit?.routingNumber ?? "");
+  const [routingNumber, setRoutingNumber] = React.useState(
+    accountToEdit?.routingNumber ?? "",
+  );
   const [currency, setCurrency] = React.useState(accountToEdit?.currency ?? "USD");
-  const [instructions, setInstructions] = React.useState(accountToEdit?.instructions ?? "");
+  const [instructions, setInstructions] = React.useState(
+    accountToEdit?.instructions ?? "",
+  );
   const [isActive, setIsActive] = React.useState(accountToEdit?.isActive ?? true);
 
   const createMutation = useCreateBankAccount();
@@ -45,20 +56,32 @@ export function AddBankAccountModal({ accountToEdit, trigger }: Props) {
   const isPending = createMutation.isPending || updateMutation.isPending;
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (open) {
-      setBankName(accountToEdit?.bankName ?? "");
-      setAccountName(accountToEdit?.accountName ?? "");
-      setAccountNumber(accountToEdit?.accountNumber ?? "");
-      setSwiftCode(accountToEdit?.swiftCode ?? "");
-      setIban(accountToEdit?.iban ?? "");
-      setRoutingNumber(accountToEdit?.routingNumber ?? "");
-      setCurrency(accountToEdit?.currency ?? "USD");
-      setInstructions(accountToEdit?.instructions ?? "");
-      setIsActive(accountToEdit?.isActive ?? true);
-      setErrorMsg(null);
-    }
-  }, [open, accountToEdit]);
+  // The form starts from the saved account (or blank) each time it opens, and
+  // again if that account changes while it is open. Both happen outside an
+  // effect: in the open handler, and while rendering when the prop changes.
+  const resetForm = () => {
+    setBankName(accountToEdit?.bankName ?? "");
+    setAccountName(accountToEdit?.accountName ?? "");
+    setAccountNumber(accountToEdit?.accountNumber ?? "");
+    setSwiftCode(accountToEdit?.swiftCode ?? "");
+    setIban(accountToEdit?.iban ?? "");
+    setRoutingNumber(accountToEdit?.routingNumber ?? "");
+    setCurrency(accountToEdit?.currency ?? "USD");
+    setInstructions(accountToEdit?.instructions ?? "");
+    setIsActive(accountToEdit?.isActive ?? true);
+    setErrorMsg(null);
+  };
+
+  const [formAccount, setFormAccount] = React.useState(accountToEdit);
+  if (accountToEdit !== formAccount) {
+    setFormAccount(accountToEdit);
+    if (open) resetForm();
+  }
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) resetForm();
+    setOpen(next);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,13 +122,14 @@ export function AddBankAccountModal({ accountToEdit, trigger }: Props) {
         });
       }
       setOpen(false);
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to save bank account details.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : undefined;
+      setErrorMsg(message || "Failed to save bank account details.");
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger ?? (
           <Button size="sm" variant="primary" className="gap-1.5 font-medium">
@@ -117,11 +141,11 @@ export function AddBankAccountModal({ accountToEdit, trigger }: Props) {
 
       <DialogContent className="max-w-lg p-6 backdrop-blur-2xl">
         <DialogHeader className="border-b border-border/60 pb-4">
-          <DialogTitle className="text-base font-semibold flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <Building2 className="size-4 text-primary" />
             {isEditing ? "Edit Bank Account" : "Add New Bank Account"}
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+          <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
             {isEditing
               ? "Update official bank transfer details for applicant payments."
               : "Add official bank account details to collect applicant wire & transfer payments."}
@@ -236,12 +260,12 @@ export function AddBankAccountModal({ accountToEdit, trigger }: Props) {
               onChange={(e) => setIsActive(e.target.checked)}
               className="size-4 rounded border-border text-primary focus:ring-primary"
             />
-            <Label htmlFor="isActive" className="text-xs cursor-pointer font-medium">
+            <Label htmlFor="isActive" className="cursor-pointer text-xs font-medium">
               Set as Active (Visible in emails & tracking page)
             </Label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border/60">
+          <div className="flex justify-end gap-3 border-t border-border/60 pt-4">
             <Button
               type="button"
               variant="outline"

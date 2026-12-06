@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { type Professional, type Profession } from "@/content/professionals";
+
+import { type Profession, type Professional } from "@/content/professionals";
 import type { Agency } from "@/features/agency/types";
 import { listAgencies } from "@/server/agency/store";
 
@@ -32,7 +33,9 @@ function mapAgencyToProfessional(agency: Agency): Professional {
   const isVerified = vLower === "verified" || lLower === "live";
 
   const primaryCategory = agency.categories?.[0] || "freelancer";
-  const profession = (categoryToProfession[primaryCategory] || primaryCategory || "freelancer") as Profession;
+  const profession = (categoryToProfession[primaryCategory] ||
+    primaryCategory ||
+    "freelancer") as Profession;
 
   const firstOffering = agency.offerings?.[0];
   const price = firstOffering?.price ? Number(firstOffering.price) : 150;
@@ -41,7 +44,8 @@ function mapAgencyToProfessional(agency: Agency): Professional {
 
   const packages = (agency.offerings || []).map((offering) => ({
     name: offering.title,
-    description: offering.description || `${offering.title} service package by ${agency.name}`,
+    description:
+      offering.description || `${offering.title} service package by ${agency.name}`,
     price: Number(offering.price) || 150,
     currency: offering.currency || currency,
   }));
@@ -63,7 +67,8 @@ function mapAgencyToProfessional(agency: Agency): Professional {
     profession,
     city,
     country,
-    languages: agency.languages && agency.languages.length > 0 ? agency.languages : ["English"],
+    languages:
+      agency.languages && agency.languages.length > 0 ? agency.languages : ["English"],
     rating: agency.rating ? Number(agency.rating) : 0,
     jobs: agency.completedJobs || 0,
     years: Math.max(1, new Date().getFullYear() - (agency.yearFounded || 2020)),
@@ -89,8 +94,10 @@ export async function GET(request: Request) {
   const results: Professional[] = [];
 
   try {
-    const paginatedAgencies = await listAgencies({ verification: "VERIFIED", perPage: 100 });
-    const agencies = paginatedAgencies?.data || (paginatedAgencies as any)?.items || [];
+    const { data: agencies } = await listAgencies({
+      verification: "VERIFIED",
+      perPage: 100,
+    });
     for (const agency of agencies) {
       const pro = mapAgencyToProfessional(agency);
       if (pro.verified) {
@@ -136,7 +143,9 @@ export async function GET(request: Request) {
     });
   }
   if (city && city !== "all") {
-    filtered = filtered.filter((item) => item.city.toLowerCase() === city.toLowerCase());
+    filtered = filtered.filter(
+      (item) => item.city.toLowerCase() === city.toLowerCase(),
+    );
   }
   if (search) {
     const needle = search.toLowerCase();

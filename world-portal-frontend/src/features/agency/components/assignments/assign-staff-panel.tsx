@@ -48,9 +48,11 @@ export function AssignStaffPanel({ assignment }: { assignment: AgencyAssignment 
 
   const [selected, setSelected] = React.useState<string[]>(assignment.assignedStaffIds);
 
-  const roster = staffQuery.data?.data ?? [];
+  // Memoised so the empty fallback keeps one identity while the query loads.
+  const roster = React.useMemo(() => staffQuery.data?.data ?? [], [staffQuery.data]);
   const registeredCategories = listingQuery.data?.categories;
-  const normalizeCat = (cat?: string) => (cat || "").toLowerCase().replace(/[\s_]+/g, "");
+  const normalizeCat = (cat?: string) =>
+    (cat || "").toLowerCase().replace(/[\s_]+/g, "");
 
   const staffInRegisteredCategories = React.useMemo(() => {
     if (!registeredCategories || registeredCategories.length === 0) return roster;
@@ -67,7 +69,9 @@ export function AssignStaffPanel({ assignment }: { assignment: AgencyAssignment 
   });
 
   const staffPool =
-    matchingCategoryStaff.length > 0 ? matchingCategoryStaff : staffInRegisteredCategories;
+    matchingCategoryStaff.length > 0
+      ? matchingCategoryStaff
+      : staffInRegisteredCategories;
 
   const eligible = staffPool.filter(
     (person) =>
@@ -234,7 +238,7 @@ export function AssignStaffPanel({ assignment }: { assignment: AgencyAssignment 
           isLoading={complete.isPending}
           onClick={() => complete.mutate()}
         >
-          <CircleCheckBig className="size-4 text-success-600" />
+          <CircleCheckBig className="text-success-600 size-4" />
           {copy.detail.markComplete}
         </Button>
       ) : null}

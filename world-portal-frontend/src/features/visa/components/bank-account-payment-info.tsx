@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Building2, CreditCard, Copy, Check } from "lucide-react";
-import { Card } from "@/components/ui/card";
+
+import { Building2, Check, Copy, CreditCard } from "lucide-react";
+
 import { usePublicActiveBankAccounts } from "@/features/settings/api/bank-accounts";
 
 type Props = {
@@ -32,20 +33,23 @@ export function BankAccountPaymentInfo({ applicationNo }: Props) {
         </h3>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Please wire or transfer your payment to any of our official bank accounts below. Always reference your application number <strong className="font-mono text-foreground">{applicationNo}</strong> in your transfer remark.
+        Please wire or transfer your payment to any of our official bank accounts below.
+        Always reference your application number{" "}
+        <strong className="font-mono text-foreground">{applicationNo}</strong> in your
+        transfer remark.
       </p>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {bankAccounts.map((account) => (
           <div
             key={account.id}
-            className="rounded-xl border border-border/70 bg-card p-4 shadow-sm flex flex-col justify-between"
+            className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-4 shadow-sm"
           >
             <div>
               <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CreditCard className="size-4 text-primary shrink-0" />
-                  <span className="font-semibold text-xs text-foreground truncate">
+                <div className="flex min-w-0 items-center gap-2">
+                  <CreditCard className="size-4 shrink-0 text-primary" />
+                  <span className="truncate text-xs font-semibold text-foreground">
                     {account.bankName}
                   </span>
                 </div>
@@ -56,13 +60,19 @@ export function BankAccountPaymentInfo({ applicationNo }: Props) {
 
               <div className="mt-3 space-y-1.5 text-xs">
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Account Name</span>
-                  <span className="font-semibold text-foreground">{account.accountName}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    Account Name
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    {account.accountName}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div>
-                    <span className="text-[11px] text-muted-foreground block">Account Number</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      Account Number
+                    </span>
                     <span className="font-mono text-sm font-bold text-foreground">
                       {account.accountNumber}
                     </span>
@@ -88,30 +98,40 @@ export function BankAccountPaymentInfo({ applicationNo }: Props) {
 
                 {account.swiftCode && (
                   <div className="pt-1">
-                    <span className="text-[11px] text-muted-foreground block">SWIFT / BIC</span>
-                    <span className="font-mono text-foreground">{account.swiftCode}</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      SWIFT / BIC
+                    </span>
+                    <span className="font-mono text-foreground">
+                      {account.swiftCode}
+                    </span>
                   </div>
                 )}
 
                 {account.iban && (
                   <div className="pt-1">
-                    <span className="text-[11px] text-muted-foreground block">IBAN</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      IBAN
+                    </span>
                     <span className="font-mono text-foreground">{account.iban}</span>
                   </div>
                 )}
 
                 {account.routingNumber && (
                   <div className="pt-1">
-                    <span className="text-[11px] text-muted-foreground block">Routing Number</span>
-                    <span className="font-mono text-foreground">{account.routingNumber}</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      Routing Number
+                    </span>
+                    <span className="font-mono text-foreground">
+                      {account.routingNumber}
+                    </span>
                   </div>
                 )}
               </div>
             </div>
 
             {account.instructions && (
-              <p className="mt-3 border-t border-border/50 pt-2 text-[11px] italic text-primary/90">
-                "{account.instructions}"
+              <p className="mt-3 border-t border-border/50 pt-2 text-[11px] text-primary/90 italic">
+                &quot;{account.instructions}&quot;
               </p>
             )}
           </div>

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
   addStaff,
   assignStaff,
@@ -7,9 +8,9 @@ import {
   getAgency,
   getAssignment,
   getOverview,
+  listAgencies,
   listAssignments,
   listStaff,
-  listAgencies,
 } from "../agency/store";
 
 describe("Agency Store", () => {
@@ -134,7 +135,9 @@ describe("Agency Store", () => {
       const staffList = await listStaff(created.agency.id);
       if (staffList.data.length > 0) {
         const staffMember = staffList.data[0];
-        const updated = await assignStaff(created.agency.id, targetAssignment.id, [staffMember.id]);
+        const updated = await assignStaff(created.agency.id, targetAssignment.id, [
+          staffMember.id,
+        ]);
         expect(updated).not.toBeNull();
         expect(updated?.assignment?.assignedStaffIds).toContain(staffMember.id);
       }

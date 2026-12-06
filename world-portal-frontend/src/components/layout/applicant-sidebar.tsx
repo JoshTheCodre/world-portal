@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, LogOut, User } from "lucide-react";
+
+import { ArrowUpRight, LogOut } from "lucide-react";
 
 import { Logo } from "@/components/common/logo";
 import { ApplicantNav } from "@/components/layout/applicant-nav";
@@ -45,7 +46,7 @@ export function ApplicantSidebar() {
         {isAuthenticated ? (
           <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/50 p-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary font-bold text-xs">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-xs font-bold text-primary">
                 {monogram}
               </span>
               <div className="min-w-0 flex-1">
@@ -61,7 +62,7 @@ export function ApplicantSidebar() {
               variant="ghost"
               size="sm"
               fullWidth
-              className="mt-1 text-muted-foreground hover:text-destructive text-[11.5px]"
+              className="mt-1 text-[11.5px] text-muted-foreground hover:text-destructive"
               onClick={() => void signOut()}
               leftIcon={<LogOut className="size-3" />}
             >

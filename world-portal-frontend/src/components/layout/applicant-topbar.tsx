@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, LogOut, Menu, ShoppingBag, Sparkles, User, X } from "lucide-react";
+
+import { ArrowUpRight, LogOut, Menu, Sparkles, X } from "lucide-react";
 
 import { Logo } from "@/components/common/logo";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { NotificationCenter } from "@/components/common/notification-center";
+import { ThemeToggle } from "@/components/common/theme-toggle";
 import { ApplicantNav } from "@/components/layout/applicant-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/drawer";
 import { worldStreetSignIn } from "@/content/applicant";
 import { useApplicantSession } from "@/features/applicant/hooks/use-applicant-session";
-import { useBasketStore } from "@/features/basket/store";
 
 export function ApplicantTopbar() {
   const [open, setOpen] = React.useState(false);
@@ -30,8 +30,6 @@ export function ApplicantTopbar() {
     displayName: name,
     signOut,
   } = useApplicantSession();
-
-  const items = useBasketStore((s) => s.items);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl backdrop-saturate-150">
@@ -67,7 +65,7 @@ export function ApplicantTopbar() {
           <Logo href="/applicant" tone="dark" className="lg:hidden" />
         </div>
 
-        <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground font-medium">
+        <div className="hidden items-center gap-2 text-xs font-medium text-muted-foreground lg:flex">
           <span className="font-semibold text-foreground">Applicant Portal</span>
           <span>·</span>
           <span>Welcome back, {name}</span>
@@ -77,7 +75,12 @@ export function ApplicantTopbar() {
           <NotificationCenter recipientId={email} recipientType="APPLICANT" />
           <ThemeToggle />
 
-          <Button asChild variant="ghost" size="sm" className="hidden text-muted-foreground sm:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="hidden text-muted-foreground sm:inline-flex"
+          >
             <Link href="/">
               View site
               <ArrowUpRight className="size-3.5" />
@@ -93,7 +96,7 @@ export function ApplicantTopbar() {
 
           {isAuthenticated ? (
             <div className="flex items-center gap-2 border-l border-border/60 pl-3">
-              <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-primary font-bold text-xs">
+              <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                 {monogram}
               </span>
               <Button

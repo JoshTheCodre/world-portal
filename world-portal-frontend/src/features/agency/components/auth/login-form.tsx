@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Mail, KeyRound } from "lucide-react";
+import { ArrowRight, KeyRound, Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,7 +20,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { agencyAuth } from "@/content/agency";
-import { useAgencyLogin, useAgencySendOtp } from "@/features/agency/api/use-agency-auth";
+import {
+  useAgencyLogin,
+  useAgencySendOtp,
+} from "@/features/agency/api/use-agency-auth";
 import { ApiError } from "@/lib/api-client";
 import { type AgencyLoginInput, agencyLoginSchema } from "@/validations/agency";
 
@@ -99,13 +102,18 @@ export function AgencyLoginForm() {
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {error instanceof ApiError ? error.message : "Could not complete sign in."}
+              {error instanceof ApiError
+                ? error.message
+                : "Could not complete sign in."}
             </AlertDescription>
           </Alert>
         ) : null}
 
         {successMessage && !error ? (
-          <Alert variant="default" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <Alert
+            variant="default"
+            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          >
             <AlertDescription>{successMessage}</AlertDescription>
           </Alert>
         ) : null}
@@ -129,7 +137,7 @@ export function AgencyLoginForm() {
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-primary underline"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-primary underline"
                     >
                       Change
                     </button>

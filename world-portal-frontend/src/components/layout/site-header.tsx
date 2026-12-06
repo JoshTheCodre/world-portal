@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { Menu, X } from "lucide-react";
 
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Logo } from "@/components/common/logo";
+import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/navigation";
 import { hero } from "@/content/landing";
@@ -30,7 +29,6 @@ export type SiteHeaderProps = {
 };
 
 export function SiteHeader({ variant = "overlay" }: SiteHeaderProps) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [loginModalOpen, setLoginModalOpen] = React.useState(false);
 
