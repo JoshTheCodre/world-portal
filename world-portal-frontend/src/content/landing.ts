@@ -398,7 +398,13 @@ export const contact = {
   services: [
     { label: "Passport application", href: "/passport", status: "live" },
     { label: "Visa application", href: "/apply", status: "live" },
-    { label: "Flight booking", href: "/services/flights", status: "soon" },
+    {
+      label: "Flight booking",
+      href: "/services/flights",
+      status: "soon",
+      /** Used instead of `href` and `status` once flights are open (NEXT_PUBLIC_FLIGHTS_ENABLED). */
+      open: { href: "/flights", status: "live" },
+    },
     { label: "Hotel booking", href: "/services/hotels", status: "soon" },
     { label: "Tours & experiences", href: "/services/experiences", status: "soon" },
     { label: "Track an application", href: "/track", status: "live" },

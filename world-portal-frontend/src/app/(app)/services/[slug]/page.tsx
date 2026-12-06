@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
+import { flightsEnabled } from "@/config/env";
 import { findServicePage, servicePages } from "@/content/services";
 import { buildMetadata } from "@/lib/seo";
 
@@ -35,6 +36,9 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const { slug } = await params;
   const service = findServicePage(slug);
   if (!service) notFound();
+  // This page describes flights as not open yet. Once they are, old links and
+  // bookmarks go to the real search instead.
+  if (service.slug === "flights" && flightsEnabled) redirect("/flights");
 
   return (
     <>

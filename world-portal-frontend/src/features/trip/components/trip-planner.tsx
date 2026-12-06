@@ -8,18 +8,24 @@ import { ArrowLeft, ArrowRight, Check, Clock, Plane } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { flightsEnabled } from "@/config/env";
 import { CountrySelect } from "@/features/trip/components/country-select";
 import {
   buildPlan,
   type Extra,
   extraLabels,
+  isExtraOpen,
   type PassportAnswer,
+  type PlanOptions,
   primaryStep,
   type TripAnswers,
   type VisaAnswer,
 } from "@/features/trip/plan";
 import { countryName } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+
+/** What can be booked today, from the build's flights switch. */
+const planOptions: PlanOptions = { flightsOpen: flightsEnabled };
 
 const passportOptions: { value: PassportAnswer; label: string; hint: string }[] = [
   {
@@ -208,9 +214,11 @@ export function TripPlanner() {
                     <span className="text-[14px] font-medium text-ink-900">
                       {extraLabels[extra]}
                     </span>
-                    <Badge variant="muted" size="sm" className="ml-auto">
-                      Soon
-                    </Badge>
+                    {isExtraOpen(extra, planOptions) ? null : (
+                      <Badge variant="muted" size="sm" className="ml-auto">
+                        Soon
+                      </Badge>
+                    )}
                   </button>
                 </li>
               );
@@ -361,7 +369,7 @@ function TripPlan({
   onBack: () => void;
   onRestart: () => void;
 }) {
-  const steps = buildPlan(answers);
+  const steps = buildPlan(answers, planOptions);
   const first = primaryStep(steps);
   const from = countryName(answers.origin);
   const to = countryName(answers.destination);
