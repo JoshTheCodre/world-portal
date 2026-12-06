@@ -266,6 +266,12 @@ export const flightsHotels = {
   comingSoon: true,
   notice: "Not open yet. Passports and visas are live today.",
   cta: { label: "See how it will work", href: "/services/flights" },
+  /** Used instead of the notice and CTA once flights are open (NEXT_PUBLIC_FLIGHTS_ENABLED). */
+  open: {
+    notice:
+      "Flights are open: book and pay from your WorldStreet wallet. Hotels are coming soon.",
+    cta: { label: "Search flights", href: "/flights" },
+  },
   stats: [
     { value: "4 hrs", label: "Typical time to get your prices" },
     { value: "24/7", label: "Someone to call if a flight changes" },

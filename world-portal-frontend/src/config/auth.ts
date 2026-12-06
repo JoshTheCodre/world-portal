@@ -20,6 +20,7 @@ export const APPLICANT_PROTECTED_PREFIXES = [
   "/applicant",
   "/apply",
   "/passport",
+  "/flights",
 ] as const;
 
 /** `/apply` and `/apply/...`, but never `/applying`. */

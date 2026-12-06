@@ -113,6 +113,31 @@ export interface SendApplicantInvitationEmailOptions {
   inviterName?: string;
 }
 
+export interface SendFlightBookedEmailOptions {
+  to: string;
+  recipientName: string;
+  reference: string;
+  pnr: string;
+  route: string;
+  departAt: string;
+  airline: string;
+  passengers: string;
+  /** What the wallet was charged, formatted, e.g. "$35.70". */
+  totalPaid: string;
+  /** "about ₦57,120", when staff set a naira rate. */
+  aboutNaira?: string | null;
+}
+
+export interface SendFlightNotBookedEmailOptions {
+  to: string;
+  recipientName: string;
+  reference: string;
+  route: string;
+  reason: string;
+  /** Where the money is: "Nothing was taken…" or "Your $35.70 is back…". */
+  moneyLine: string;
+}
+
 @Injectable()
 export class SendGridService {
   private readonly logger = new Logger(SendGridService.name);
@@ -487,6 +512,56 @@ export class SendGridService {
   /**
    * 7. OTP Email Verification
    */
+  /**
+   * Flight ticketed (ADR 0018 §4.5). The airline sends its own e-ticket too.
+   */
+  async sendFlightBookedEmail(
+    options: SendFlightBookedEmailOptions,
+  ): Promise<boolean> {
+    const html = await this.renderEjsTemplate('flight-booked.ejs', {
+      recipient_name: options.recipientName,
+      reference: options.reference,
+      pnr: options.pnr,
+      route: options.route,
+      depart_at: options.departAt,
+      airline: options.airline,
+      passengers: options.passengers,
+      total_paid: options.totalPaid,
+      about_naira: options.aboutNaira ?? null,
+      booking_url: `${this.frontendUrl}/flights/bookings/${options.reference}`,
+      from_email: this.fromEmail,
+      year: new Date().getFullYear(),
+    });
+    return this.dispatchMail({
+      to: options.to,
+      subject: `Your flight is booked - ${options.route} (${options.pnr})`,
+      html,
+      ref: options.reference,
+    });
+  }
+
+  /** A flight booking that did not go through, and where the money is. */
+  async sendFlightNotBookedEmail(
+    options: SendFlightNotBookedEmailOptions,
+  ): Promise<boolean> {
+    const html = await this.renderEjsTemplate('flight-not-booked.ejs', {
+      recipient_name: options.recipientName,
+      reference: options.reference,
+      route: options.route,
+      reason: options.reason,
+      money_line: options.moneyLine,
+      search_url: `${this.frontendUrl}/flights`,
+      from_email: this.fromEmail,
+      year: new Date().getFullYear(),
+    });
+    return this.dispatchMail({
+      to: options.to,
+      subject: `We couldn't book your flight (${options.reference})`,
+      html,
+      ref: options.reference,
+    });
+  }
+
   async sendOtpEmail(to: string, otpCode: string): Promise<boolean> {
     // OTP callers need a real delivery result, never a simulated success.
     if (!this.isConfigured) {

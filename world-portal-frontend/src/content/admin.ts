@@ -619,6 +619,78 @@ export const settings = {
   danger: { title: "Session", body: "Sign out of this device.", action: "Sign out" },
 } as const;
 
+/** Admin → Flight bookings (ADR 0018), read-only in v1. */
+export const flightBookings = {
+  lead: "Flight",
+  accent: "bookings.",
+  body: "Every flight booked on the site through LetsFG, paid in US dollars from WorldStreet Dollar Accounts. Bookings marked for attention need a person.",
+  providerState: (state: string) => `LetsFG: ${state.replace(/_/g, " ")}`,
+  payment: {
+    none: "Not charged",
+    paid: "Paid",
+    refunding: "Refund pending",
+    refunded: "Refunded",
+  },
+  pricing: {
+    title: "Fee and naira rate",
+    body: 'Customers pay the fare plus our fee, in US dollars. The naira rate only shows them an "about ₦" figure; it is never charged. A change applies to new prices straight away; prices already locked keep theirs.',
+    none: "Not set yet. Flights can be searched but not booked until a manager sets the fee.",
+    rate: (rate: string) => `About ₦${rate} per US$1 shown`,
+    noRate: "No naira estimate shown",
+    fee: (percent: string) => `${percent}% service fee`,
+    setBy: (email: string, when: string) => `Set by ${email}, ${when}`,
+    usdRate: "Naira per US$1 (optional)",
+    usdRateHint:
+      'Used only for the "about ₦" line customers see. Leave blank to show dollars only.',
+    serviceFee: "Service fee (%)",
+    serviceFeeHint: "Added on top of the dollar fare. 0–50%.",
+    note: "Note (optional)",
+    notePlaceholder: "e.g. bank rate on 6 Dec",
+    save: "Save new pricing",
+    saved: "Flight pricing saved",
+    managerOnly: "Only managers can change the fee and rate.",
+    historyRate: (rate: string | null) => (rate ? `₦${rate}/US$1` : "—"),
+    history: "Recent changes",
+    loadFailed: "Could not load flight pricing",
+  },
+  provider: {
+    title: "LetsFG account",
+    body: "Tickets are bought from our prepaid LetsFG balance. Top it up on LetsFG before it runs low.",
+    mode: { sandbox: "Sandbox (test bookings)", live: "Live (real tickets)" },
+    wallet: {
+      worldstreet: "WorldStreet wallet",
+      test: "Test wallet (no real money)",
+      unavailable: "No wallet — bookings refused",
+    },
+    unreachable: "LetsFG didn't answer. Check the API key and try again.",
+    balance: "Balance",
+    searches: "Free searches left",
+    payment: "Can pay for tickets",
+    yes: "Yes",
+    no: "No — check the balance and payment set-up on LetsFG",
+    payments: "Customer payments",
+    loadFailed: "Could not load the LetsFG account",
+  },
+  searchPlaceholder: "Search reference, airline code, email or name",
+  filterLabel: "Filter flight bookings by status",
+  attentionOnly: "Needs attention only",
+  loadFailed: "Could not load flight bookings",
+  empty: {
+    title: "No flight bookings yet",
+    body: "Bookings appear here as soon as someone books a flight.",
+  },
+  attention: "Needs attention",
+  columns: {
+    reference: "Reference",
+    traveller: "Traveller",
+    route: "Route",
+    departs: "Departs",
+    status: "Status",
+    paid: "Paid",
+    booked: "Booked",
+  },
+} as const;
+
 export const finance = {
   headingLead: "Financial",
   headingAccent: "operations.",

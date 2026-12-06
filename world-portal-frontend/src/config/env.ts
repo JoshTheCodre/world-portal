@@ -57,6 +57,12 @@ const clientSchema = z.object({
    */
   NEXT_PUBLIC_WORLDSPACE_URL: z.url().default("https://worldspace.example"),
   /**
+   * Flight booking (ADR 0018). "true" opens /flights and the section's
+   * "Search flights" button; anything else keeps flights "coming soon".
+   * The API has its own FLIGHTS_ENABLED; both must be on.
+   */
+  NEXT_PUBLIC_FLIGHTS_ENABLED: z.enum(["true", "false"]).default("false"),
+  /**
    * WorldStreet — the parent platform, and the only place anyone signs in.
    * E-Embassy has no login of its own: it shares WorldStreet's Clerk instance
    * (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY / CLERK_SECRET_KEY, read by Clerk
@@ -152,6 +158,7 @@ const clientEnv = clientSchema.safeParse(
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
     NEXT_PUBLIC_WORLDSPACE_URL: process.env.NEXT_PUBLIC_WORLDSPACE_URL,
+    NEXT_PUBLIC_FLIGHTS_ENABLED: process.env.NEXT_PUBLIC_FLIGHTS_ENABLED,
     NEXT_PUBLIC_WORLDSTREET_URL: process.env.NEXT_PUBLIC_WORLDSTREET_URL,
     NEXT_PUBLIC_CLERK_SIGN_IN_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL,
     NEXT_PUBLIC_CLERK_SIGN_UP_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL,
@@ -167,6 +174,9 @@ if (!clientEnv.success) {
 }
 
 export const env = clientEnv.data;
+
+/** Whether flight booking is open on the site (ADR 0018). */
+export const flightsEnabled = env.NEXT_PUBLIC_FLIGHTS_ENABLED === "true";
 
 /** Server-only. Importing this from a client component is a build error. */
 export function serverEnv() {

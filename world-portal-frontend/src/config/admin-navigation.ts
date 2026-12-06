@@ -6,10 +6,12 @@ import {
   FileCheck2,
   LayoutDashboard,
   type LucideIcon,
+  Plane,
   Settings,
   Users,
 } from "lucide-react";
 
+import { flightsEnabled } from "@/config/env";
 import type { AdminRole } from "@/types";
 
 export type AdminNavItem = {
@@ -67,6 +69,17 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: "Money",
     items: [
       { title: "Financials", href: "/admin/finance", icon: CreditCard, roles: DESK },
+      // Shown only once flights are open (ADR 0018), like the site's own pages.
+      ...(flightsEnabled
+        ? [
+            {
+              title: "Flight bookings",
+              href: "/admin/flights",
+              icon: Plane,
+              roles: DESK,
+            },
+          ]
+        : []),
     ],
   },
   {
