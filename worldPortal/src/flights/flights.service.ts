@@ -71,6 +71,9 @@ const SEARCH_GIVE_UP_MS = 6 * 60_000;
 const QUOTE_TTL_MS = 15 * 60_000;
 /** LetsFG keeps an offer bookable for 6 hours after its search. */
 const SEARCH_BOOKABLE_MS = 6 * 3_600_000;
+/** How long a live airport answer is reused, and how many are kept (ADR 0019 D4). */
+const PLACES_KEEP_MS = 3_600_000;
+const PLACES_KEEP_MAX = 500;
 const BOOKING_CHECK_EVERY_MS = 20_000;
 const CUSTOMER_REFRESH_EVERY_MS = 15_000;
 const RETRY_BOOK_AFTER_MS = 2 * 60_000;
@@ -159,6 +162,15 @@ function ageOn(bornOn: string, day: string): number {
 
 const travelDay = (iso: string | undefined) => (iso ?? '').slice(0, 10);
 
+/** The API's own airport list: sandbox answers, and the live fallback. */
+const builtInPlaces = (q: string): PlaceView[] =>
+  searchAirports(q).map((a) => ({
+    iataCode: a.iataCode,
+    name: a.name,
+    city: a.city,
+    country: a.country,
+  }));
+
 /**
  * Flights (ADR 0018): an asynchronous search, a locked dollar quote, and a
  * booking that charges the customer's WorldStreet wallet, asks LetsFG to buy
@@ -176,6 +188,15 @@ export class FlightsService {
    * passport data is never written to the database (D5).
    */
   private readonly unanswered = new Map<string, LetsFgBookInput>();
+  /**
+   * Live airport answers by lower-cased query, oldest first. The lookup is
+   * open to every visitor (ADR 0019), so a popular query reaches LetsFG once
+   * an hour rather than once per visitor.
+   */
+  private readonly placesKept = new Map<
+    string,
+    { at: number; places: PlaceView[] }
+  >();
   /** Pauses before repeating a charge whose outcome is unknown (§4.3). */
   chargeRetryDelaysMs: readonly number[] = [1_000, 3_000];
 
@@ -192,28 +213,35 @@ export class FlightsService {
   async places(query: string): Promise<PlaceView[]> {
     const q = query.trim().slice(0, 40);
     if (q.length < 2) return [];
-    if (this.letsfg.mode === 'live') {
-      try {
-        const found = (await this.letsfg.locations(q))
-          .filter((l) => /^[A-Z]{3}$/.test(l.iata ?? ''))
-          .slice(0, 10)
-          .map((l) => ({
-            iataCode: l.iata as string,
-            name: l.name ?? (l.iata as string),
-            city: l.city ?? null,
-            country: l.country ?? null,
-          }));
-        if (found.length) return found;
-      } catch {
-        // The built-in list below answers instead.
-      }
+    if (this.letsfg.mode !== 'live') return builtInPlaces(q);
+
+    const key = q.toLowerCase();
+    const kept = this.placesKept.get(key);
+    if (kept && Date.now() - kept.at < PLACES_KEEP_MS) return kept.places;
+
+    let places: PlaceView[];
+    try {
+      const found = (await this.letsfg.locations(q))
+        .filter((l) => /^[A-Z]{3}$/.test(l.iata ?? ''))
+        .slice(0, 10)
+        .map((l) => ({
+          iataCode: l.iata as string,
+          name: l.name ?? (l.iata as string),
+          city: l.city ?? null,
+          country: l.country ?? null,
+        }));
+      places = found.length ? found : builtInPlaces(q);
+    } catch {
+      // Not kept, so the next visitor tries LetsFG again.
+      return builtInPlaces(q);
     }
-    return searchAirports(q).map((a) => ({
-      iataCode: a.iataCode,
-      name: a.name,
-      city: a.city,
-      country: a.country,
-    }));
+    this.placesKept.delete(key);
+    this.placesKept.set(key, { at: Date.now(), places });
+    if (this.placesKept.size > PLACES_KEEP_MAX) {
+      const [oldest] = this.placesKept.keys();
+      this.placesKept.delete(oldest);
+    }
+    return places;
   }
 
   // ---------------------------------------------------------------- search

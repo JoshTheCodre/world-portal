@@ -7,6 +7,7 @@ import { startOfToday } from "date-fns";
 import {
   ArrowLeftRight,
   CalendarDays,
+  Loader2,
   Minus,
   PlaneLanding,
   PlaneTakeoff,
@@ -26,11 +27,15 @@ import {
 } from "@/components/ui/popover";
 import { flightsEnabled } from "@/config/env";
 import {
+  type Airport,
   airportFlag,
+  airportFromPlace,
   DEFAULT_ORIGIN,
   findAirport,
   searchAirports,
+  withApiAirports,
 } from "@/features/flights/airports";
+import { usePlaces } from "@/features/flights/api/use-flights";
 import {
   type Cabin,
   cabinLabels,
@@ -43,6 +48,7 @@ import {
   travellersLabel,
   type TripType,
 } from "@/features/flights/search";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { countryName } from "@/lib/countries";
 import { cn } from "@/lib/utils";
@@ -150,8 +156,16 @@ export function FlightSearch({
   const setTrip = (trip: TripType) =>
     update(trip === "one-way" ? { trip, back: null } : { trip });
 
-  const fromAirport = findAirport(search.from);
-  const toAirport = findAirport(search.to);
+  // Airports only the API knows (ADR 0019), kept once picked so the field
+  // still shows them and they still count for the same-country rule.
+  const [found, setFound] = React.useState<Record<string, Airport>>({});
+  const airportFor = (code: string) => findAirport(code) ?? found[code];
+  const remember = (a: Airport) => {
+    if (!findAirport(a.code)) setFound((f) => ({ ...f, [a.code]: a }));
+  };
+
+  const fromAirport = airportFor(search.from);
+  const toAirport = airportFor(search.to);
 
   const swap = () => update({ from: search.to, to: search.from });
 
@@ -219,17 +233,18 @@ export function FlightSearch({
               label="From"
               icon={<PlaneTakeoff className={ICON} />}
               value={search.from}
+              selected={fromAirport}
               exclude={toAirport?.country}
               placeholder="Flying from"
               className={cn("max-sm:border-b max-sm:pr-14", ROW)}
               open={panel === "from"}
               onOpenChange={(o) => openPanel(o ? "from" : null)}
-              onChange={(code) => {
-                const picked = findAirport(code);
+              onChange={(picked) => {
+                remember(picked);
                 update({
-                  from: code,
+                  from: picked.code,
                   // A trip abroad: the same country on both ends clears the other.
-                  ...(picked && picked.country === toAirport?.country
+                  ...(picked.country && picked.country === toAirport?.country
                     ? { to: "" }
                     : {}),
                 });
@@ -239,13 +254,15 @@ export function FlightSearch({
               label="To"
               icon={<PlaneLanding className={ICON} />}
               value={search.to}
+              selected={toAirport}
               exclude={fromAirport?.country}
               placeholder="Where to?"
               className="max-sm:pr-14"
               open={panel === "to"}
               onOpenChange={(o) => openPanel(o ? "to" : null)}
-              onChange={(code) => {
-                update({ to: code });
+              onChange={(picked) => {
+                remember(picked);
+                update({ to: picked.code });
                 // Next question straight away, as booking sites do.
                 if (search.depart) return false;
                 setPanel("dates");
@@ -370,10 +387,14 @@ function TripTabs({
   );
 }
 
+/** Typing pauses this long before the API is asked. */
+const ASK_AFTER_MS = 250;
+
 function AirportField({
   label,
   icon,
   value,
+  selected,
   onChange,
   exclude,
   placeholder,
@@ -384,8 +405,10 @@ function AirportField({
   label: string;
   icon: React.ReactNode;
   value: string;
+  /** The picked airport, built in or found by the API. */
+  selected?: Airport;
   /** Returns true when it opened the next picker. */
-  onChange: (code: string) => boolean | void;
+  onChange: (airport: Airport) => boolean | void;
   exclude?: string;
   placeholder: string;
   open: boolean;
@@ -395,11 +418,30 @@ function AirportField({
   const [query, setQuery] = React.useState("");
   const handoff = React.useRef(false);
   const searchRef = React.useRef<HTMLInputElement>(null);
-  const selected = findAirport(value);
-  const results = React.useMemo(
+  const typed = query.trim();
+  const asked = useDebounce(typed, ASK_AFTER_MS);
+  // The built-in airports answer at once; the API is asked in the background
+  // and adds the rest (ADR 0019). Slow, down or refused, the built-in list
+  // is simply the whole list.
+  const api = usePlaces(flightsEnabled && open ? asked : "");
+  // An answer for what was typed a moment ago still fits while the same word
+  // is being typed; anything else waits for its own answer.
+  const fits = typed.toLowerCase().startsWith(asked.toLowerCase());
+  const builtIn = React.useMemo(
     () => searchAirports(query, exclude).slice(0, 60),
     [query, exclude],
   );
+  const results = React.useMemo(
+    () =>
+      withApiAirports(
+        builtIn,
+        fits && api.data ? api.data.map(airportFromPlace) : [],
+        exclude,
+      ),
+    [builtIn, fits, api.data, exclude],
+  );
+  const looking =
+    flightsEnabled && open && typed.length >= 2 && (asked !== typed || api.isFetching);
 
   const close = (next: boolean) => {
     onOpenChange(next);
@@ -461,11 +503,18 @@ function AirportField({
           />
         </div>
 
-        <ul role="listbox" aria-label={label} className="max-h-72 overflow-y-auto p-1">
+        <ul
+          role="listbox"
+          aria-label={label}
+          aria-busy={looking || undefined}
+          className="max-h-72 overflow-y-auto p-1"
+        >
           {results.length === 0 ? (
-            <li className="px-3 py-6 text-center text-[13px] text-muted-foreground">
-              No airport matches “{query}”.
-            </li>
+            looking ? null : (
+              <li className="px-3 py-6 text-center text-[13px] text-muted-foreground">
+                No airport matches “{query}”.
+              </li>
+            )
           ) : (
             results.map((a) => (
               <li key={a.code}>
@@ -475,14 +524,17 @@ function AirportField({
                   aria-selected={a.code === value}
                   onClick={() => {
                     close(false);
-                    handoff.current = onChange(a.code) === true;
+                    handoff.current = onChange(a) === true;
                   }}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-secondary",
                     a.code === value && "bg-secondary",
                   )}
                 >
-                  <span aria-hidden="true" className="text-base leading-none">
+                  <span
+                    aria-hidden="true"
+                    className="w-5 shrink-0 text-center text-base leading-none"
+                  >
                     {airportFlag(a)}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -490,7 +542,7 @@ function AirportField({
                       {a.city}
                     </span>
                     <span className="block truncate text-[12px] text-muted-foreground">
-                      {a.name}, {countryName(a.country)}
+                      {a.country ? `${a.name}, ${countryName(a.country)}` : a.name}
                     </span>
                   </span>
                   <span className="text-[12px] font-semibold tracking-wide text-muted-foreground tabular-nums">
@@ -501,6 +553,18 @@ function AirportField({
             ))
           )}
         </ul>
+        {looking ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 border-t border-border px-3.5 py-2.5 text-[12px] text-muted-foreground"
+          >
+            <Loader2
+              className="size-3.5 animate-spin motion-reduce:animate-none"
+              aria-hidden
+            />
+            Searching more airports…
+          </p>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

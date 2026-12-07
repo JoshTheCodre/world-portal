@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createSessionToken } from "@/server/auth/session";
 import type { AdminRole } from "@/types";
@@ -227,6 +227,63 @@ describe("applicant flight routes", () => {
     const response = await places.GET(new Request("http://x/api/flights/places?q=l"));
     await expect(response.json()).resolves.toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("airport suggestions for every visitor (ADR 0019)", () => {
+  const KEY = "service-key-for-tests-0123456789abcdef";
+  const LONDON = [{ iataCode: "LHR", name: "Heathrow", city: "London", country: "GB" }];
+  const ask = (q: string) =>
+    places.GET(
+      new Request(`http://x/api/flights/places?q=${q}`, {
+        headers: { "x-real-ip": "203.0.113.7" },
+      }),
+    );
+  const sent = () => {
+    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    return { url: String(url), headers: init.headers as Record<string, string> };
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("SERVICE_AUTH_KEY", KEY);
+    vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
+    fetchMock.mockResolvedValue(ok(LONDON));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("asks as this server for a signed-out visitor, naming them, with no token", async () => {
+    auth.mockResolvedValue({ userId: null, getToken: vi.fn() });
+
+    const response = await ask("lon");
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual(LONDON);
+    const { url, headers } = sent();
+    expect(url).toMatch(/\/flights\/places\?q=lon$/);
+    expect(headers["x-service-key"]).toBe(KEY);
+    expect(headers["x-visitor-ip"]).toBe("203.0.113.7");
+    expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("adds the signed-in visitor's token, so an older API still answers", async () => {
+    signedInApplicant();
+
+    await ask("lon");
+
+    const { headers } = sent();
+    expect(headers["x-service-key"]).toBe(KEY);
+    expect(headers.Authorization).toBe("Bearer ws-jwt");
+  });
+
+  it("passes the API's refusal on, so the search falls back to its own list", async () => {
+    auth.mockResolvedValue({ userId: null, getToken: vi.fn() });
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Flights are not open yet." }), {
+        status: 404,
+      }),
+    );
+
+    expect((await ask("lon")).status).toBe(404);
   });
 });
 

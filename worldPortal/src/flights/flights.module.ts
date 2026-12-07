@@ -3,7 +3,11 @@ import { Logger, Module } from '@nestjs/common';
 import { FlightPricingService } from './flight-pricing.service';
 import { FlightsAdminController } from './flights-admin.controller';
 import { FlightsConfig } from './flights.config';
-import { FlightsController, FlightsEnabledGuard } from './flights.controller';
+import {
+  FlightPlacesController,
+  FlightsController,
+  FlightsEnabledGuard,
+} from './flights.controller';
 import { FlightsReconciler } from './flights.reconciler';
 import { FlightsService } from './flights.service';
 import { LetsFgClient } from './letsfg/letsfg.client';
@@ -44,7 +48,11 @@ export function walletPaymentsFor(config: FlightsConfig): WalletPayments {
 
 /** Flights with LetsFG, paid from the WorldStreet wallet (ADR 0018). */
 @Module({
-  controllers: [FlightsController, FlightsAdminController],
+  controllers: [
+    FlightPlacesController,
+    FlightsController,
+    FlightsAdminController,
+  ],
   providers: [
     FlightsConfig,
     LetsFgClient,

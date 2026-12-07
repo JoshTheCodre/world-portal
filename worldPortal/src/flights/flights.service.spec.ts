@@ -345,7 +345,67 @@ describe('FlightsService — places', () => {
       { iataCode: 'ABV', name: 'Nnamdi Azikiwe', city: 'Abuja', country: null },
     ]);
     t.letsfg.locations.mockRejectedValueOnce(new Error('down'));
-    expect((await t.service.places('abuja'))[0].iataCode).toBe('ABV');
+    expect((await t.service.places('abuj'))[0].iataCode).toBe('ABV');
+  });
+
+  // ADR 0019 D4: the lookup is open to every visitor, so answers are reused.
+  it('reuses a live answer for an hour, whatever the case or spacing', async () => {
+    const t = setup({ mode: 'live' });
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    t.letsfg.locations.mockResolvedValue([
+      { iata: 'LHR', name: 'Heathrow', city: 'London' },
+    ]);
+    try {
+      await t.service.places('London');
+      expect(await t.service.places(' london ')).toEqual([
+        { iataCode: 'LHR', name: 'Heathrow', city: 'London', country: null },
+      ]);
+      expect(t.letsfg.locations).toHaveBeenCalledTimes(1);
+
+      clock.mockReturnValue(1_000_000 + 60 * 60_000);
+      await t.service.places('london');
+      expect(t.letsfg.locations).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('does not keep a failed lookup, so the next visitor asks LetsFG again', async () => {
+    const t = setup({ mode: 'live' });
+    t.letsfg.locations.mockRejectedValueOnce(new Error('down'));
+    expect((await t.service.places('lagos'))[0].iataCode).toBe('LOS');
+
+    t.letsfg.locations.mockResolvedValueOnce([
+      { iata: 'LOS', name: 'Murtala Muhammed', city: 'Lagos', country: 'NG' },
+    ]);
+    expect(await t.service.places('lagos')).toEqual([
+      {
+        iataCode: 'LOS',
+        name: 'Murtala Muhammed',
+        city: 'Lagos',
+        country: 'NG',
+      },
+    ]);
+    expect(t.letsfg.locations).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps at most 500 answers, dropping the oldest', async () => {
+    const t = setup({ mode: 'live' });
+    t.letsfg.locations.mockResolvedValue([{ iata: 'LHR' }]);
+    for (let i = 0; i <= 500; i++) await t.service.places(`q${i}`);
+    expect(t.letsfg.locations).toHaveBeenCalledTimes(501);
+
+    await t.service.places('q500');
+    expect(t.letsfg.locations).toHaveBeenCalledTimes(501);
+    await t.service.places('q0');
+    expect(t.letsfg.locations).toHaveBeenCalledTimes(502);
+  });
+
+  it('never asks LetsFG in the sandbox', async () => {
+    const t = setup();
+    await t.service.places('lagos');
+    await t.service.places('lagos');
+    expect(t.letsfg.locations).not.toHaveBeenCalled();
   });
 });
 

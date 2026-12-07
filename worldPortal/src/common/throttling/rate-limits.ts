@@ -34,6 +34,8 @@ export const ROUTE_LIMITS: Readonly<Record<string, RateLimit>> = {
   'POST /payments/checkout-package': { limit: 20, ttlMs: 10 * MINUTE },
   // Answered from a paid third-party API (RapidAPI).
   'POST /visa-requirement/check': { limit: 60, ttlMs: MINUTE },
+  // Open to signed-out visitors (ADR 0019); live mode asks LetsFG.
+  'GET /flights/places': { limit: 60, ttlMs: MINUTE },
 };
 
 export interface RateLimitConfig {
