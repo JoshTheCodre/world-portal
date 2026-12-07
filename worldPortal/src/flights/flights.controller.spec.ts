@@ -5,9 +5,14 @@ import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { ExternalAuthGuard } from '../auth/guards/external-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { ServiceKeyGuard } from '../auth/guards/service-key.guard';
 import { FlightsAdminController } from './flights-admin.controller';
 import type { FlightsConfig } from './flights.config';
-import { FlightsController, FlightsEnabledGuard } from './flights.controller';
+import {
+  FlightPlacesController,
+  FlightsController,
+  FlightsEnabledGuard,
+} from './flights.controller';
 
 describe('flights access', () => {
   it('hides every applicant route until FLIGHTS_ENABLED is on', () => {
@@ -23,6 +28,18 @@ describe('flights access', () => {
       FlightsController,
     ) as unknown[];
     expect(guards).toEqual([ClerkAuthGuard, FlightsEnabledGuard]);
+  });
+
+  it('opens only the airport lookup without a sign-in, to the website server (ADR 0019)', () => {
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      FlightPlacesController,
+    ) as unknown[];
+    expect(guards).toEqual([ServiceKeyGuard, FlightsEnabledGuard]);
+    expect(
+      Object.getOwnPropertyNames(FlightPlacesController.prototype),
+    ).toEqual(['constructor', 'places']);
+    expect(FlightsController.prototype).not.toHaveProperty('places');
   });
 
   it('keeps the admin list to managers and staff', () => {

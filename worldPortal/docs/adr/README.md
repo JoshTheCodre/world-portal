@@ -32,3 +32,4 @@ All major technical decisions, architectural patterns, data model definitions, a
 - **0016 Admin Finance & Team Actions — Backend Fixes**: [Technical ADR](./0016-admin-finance-and-team-actions.md) | [ADR for Dummies](./0016-admin-finance-and-team-actions.dummies.md)
 - **0017 Admin Case Workflow — Audit Log, Assignment, Document Review & Server Rules**: [Technical ADR](./0017-admin-case-workflow.md) | [ADR for Dummies](./0017-admin-case-workflow.dummies.md)
 - **0018 Flights with LetsFG, Paid from the WorldStreet Wallet** (revision 3 approved: pays in US dollars through the wallet's charge API; revision 2 approved; revision 1 used Duffel): [Technical ADR](./0018-flights-with-letsfg.md) | [ADR for Dummies](./0018-flights-with-letsfg.dummies.md)
+- **0019 A Public Airport Lookup for the Home Page's Flight Search** (approved): [Technical ADR](./0019-public-airport-lookup.md) | [ADR for Dummies](./0019-public-airport-lookup.dummies.md)

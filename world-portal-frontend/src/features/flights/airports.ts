@@ -1,9 +1,11 @@
+import type { Place } from "@/features/flights/types";
 import { countryName, findCountry } from "@/lib/countries";
 
 /**
  * The airports the hero's flight search offers: Nigeria's own, then the places
  * people from here fly to most. Bundled like the country list, because the
- * search is the first thing on the page and must not wait on an API. `country`
+ * search is the first thing on the page and must not wait on an API (the API
+ * adds every other airport in the background, ADR 0019). `country`
  * is the ISO code the trip planner already speaks, so a search hands straight
  * over to its passport and visa questions.
  */
@@ -250,4 +252,40 @@ export function searchAirports(query: string, exclude?: string): Airport[] {
 
 export function airportFlag(a: Airport): string {
   return findCountry(a.country)?.flag ?? "";
+}
+
+/**
+ * An airport the API found (ADR 0019) in this list's own shape. A built-in
+ * airport keeps its own entry. An unknown country is left blank, so the flag
+ * and the country line simply stay empty.
+ */
+export function airportFromPlace(p: Place): Airport {
+  const code = p.iataCode.toUpperCase();
+  const known = findAirport(code);
+  if (known) return known;
+  return {
+    code,
+    city: p.city || p.name,
+    name: p.name,
+    country: findCountry(p.country)?.code ?? "",
+  };
+}
+
+/**
+ * The built-in matches first, as typed, then what only the API found, once
+ * each and never in the excluded country.
+ */
+export function withApiAirports(
+  builtIn: Airport[],
+  found: Airport[],
+  exclude?: string,
+): Airport[] {
+  const seen = new Set(builtIn.map((a) => a.code));
+  const extra: Airport[] = [];
+  for (const a of found) {
+    if (seen.has(a.code) || (exclude && a.country === exclude)) continue;
+    seen.add(a.code);
+    extra.push(a);
+  }
+  return [...builtIn, ...extra];
 }

@@ -1,4 +1,5 @@
 import { AuthController } from '../../auth/auth.controller';
+import { FlightPlacesController } from '../../flights/flights.controller';
 import { OtpController } from '../../otp/otp.controller';
 import { PaymentController } from '../../payment/payment.controller';
 import { UploadController } from '../../upload/upload.controller';
@@ -25,6 +26,7 @@ describe('rate limits', () => {
       'POST /payments/initiate': { limit: 20, ttlMs: 10 * MINUTE },
       'POST /payments/checkout-package': { limit: 20, ttlMs: 10 * MINUTE },
       'POST /visa-requirement/check': { limit: 60, ttlMs: MINUTE },
+      'GET /flights/places': { limit: 60, ttlMs: MINUTE },
     });
   });
 
@@ -32,6 +34,7 @@ describe('rate limits', () => {
     const routes = new Set(
       [
         AuthController,
+        FlightPlacesController,
         OtpController,
         PaymentController,
         UploadController,
