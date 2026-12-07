@@ -1,12 +1,15 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeftRight,
+  Globe,
   Pencil,
+  Plane,
   PlaneTakeoff,
   Plus,
   RefreshCw,
@@ -18,6 +21,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -30,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { flights as copy } from "@/content/flights";
 import {
   useFlightSearch,
@@ -68,10 +71,12 @@ import {
   sortOffers,
   totalMinutes,
 } from "@/features/flights/results";
+import { type TripKind, tripKind } from "@/features/flights/trip-kind";
 import type {
   FlightOffer,
   FlightSearch as FlightSearchView,
 } from "@/features/flights/types";
+import { resolveVisaRoute } from "@/features/visa/requirement";
 import { ApiError } from "@/lib/api-client";
 import { cn, formatCurrency } from "@/lib/utils";
 import { type FlightSearchInput, flightSearchSchema } from "@/validations/flights";
@@ -284,6 +289,12 @@ export function FlightSearch() {
             values={initial}
             from={placeLabel(initial.origin.toUpperCase(), firstSlice?.origin)}
             to={placeLabel(initial.destination.toUpperCase(), firstSlice?.destination)}
+            trip={tripKind(
+              initial.origin.toUpperCase(),
+              initial.destination.toUpperCase(),
+              firstSlice?.origin,
+              firstSlice?.destination,
+            )}
             onChange={() => setEditing(true)}
           />
         ) : null}
@@ -610,29 +621,60 @@ function SearchSummary({
   values,
   from,
   to,
+  trip,
   onChange,
 }: {
   values: FormValues;
   from: string;
   to: string;
+  /** Local or international, once both countries are known. */
+  trip: TripKind | null;
   onChange: () => void;
 }) {
   const dates = values.returnDate
     ? `${localDate(values.departureDate)} – ${localDate(values.returnDate)}`
     : `${localDate(values.departureDate)} · ${copy.results.summary.oneWay}`;
   const cabin = copy.form.cabins[values.cabinClass ?? "economy"];
+  const s = copy.results.summary;
+  const visa =
+    trip?.kind === "international"
+      ? resolveVisaRoute(trip.from.code, trip.to.code).route
+      : null;
   return (
     <section
       aria-label={copy.results.summary.change}
       className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border/60 bg-card px-5 py-4 shadow-2xl shadow-brand-950/15 sm:px-6"
     >
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold">
-          {from}
-          <span aria-hidden> → </span>
-          <span className="sr-only"> to </span>
-          {to}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <p className="text-[15px] font-semibold">
+            {from}
+            <span aria-hidden> → </span>
+            <span className="sr-only"> to </span>
+            {to}
+          </p>
+          {trip ? (
+            <Badge
+              variant={trip.kind === "local" ? "softNeutral" : "softInfo"}
+              size="sm"
+              data-trip-kind={trip.kind}
+              className="gap-1.5"
+            >
+              <span aria-hidden>
+                {trip.kind === "local"
+                  ? trip.from.flag
+                  : `${trip.from.flag} → ${trip.to.flag}`}
+              </span>
+              {s.kind[trip.kind]}
+              <span className="sr-only">
+                ,{" "}
+                {trip.kind === "local"
+                  ? s.within(trip.from.name)
+                  : s.between(trip.from.name, trip.to.name)}
+              </span>
+            </Badge>
+          ) : null}
+        </div>
         <p className="text-[12.5px] text-muted-foreground">
           {[
             dates,
@@ -649,16 +691,97 @@ function SearchSummary({
         <Pencil className="size-4" />
         {copy.results.summary.change}
       </Button>
+      {trip && visa ? (
+        <p className="flex basis-full items-start gap-2 border-t border-border/60 pt-3 text-[12.5px] text-muted-foreground">
+          <Globe className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+          <span>
+            {visa === "visa-free"
+              ? s.visaFree(trip.from.name, trip.to.name)
+              : s.visaNeeded(trip.from.name, trip.to.name)}
+            {visa === "visa-free" ? null : (
+              <>
+                {" "}
+                <Link
+                  href="/apply"
+                  className="font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {s.visaCheck}
+                </Link>
+              </>
+            )}
+          </span>
+        </p>
+      ) : null}
     </section>
   );
 }
 
+/** Staggers the sweep so the cards shine one after another. */
+const SHIMMER_DELAYS = [
+  "[--shimmer-delay:0s]",
+  "[--shimmer-delay:0.18s]",
+  "[--shimmer-delay:0.36s]",
+];
+
+/** Three placeholder flights, shaped like the cards about to replace them. */
 function ResultsSkeleton() {
   return (
-    <div className="grid gap-3" aria-busy="true">
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-36 rounded-2xl" />
+    <div className="grid gap-3" aria-busy="true" data-flight-skeleton>
+      <p className="sr-only">{copy.progress.loading}</p>
+      {SHIMMER_DELAYS.map((delay) => (
+        <OfferSkeleton key={delay} className={delay} />
       ))}
+    </div>
+  );
+}
+
+/** One grey block of a placeholder. */
+function Bone({ className }: { className?: string }) {
+  return <span className={cn("block rounded-md bg-muted", className)} />;
+}
+
+/** The outline of an OfferCard: airline, times and route, price and button. */
+function OfferSkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "shimmer grid gap-5 rounded-3xl border border-border/80 bg-card p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-6",
+        className,
+      )}
+    >
+      <div className="grid gap-4">
+        <div className="flex items-center gap-2">
+          <Bone className="size-10 rounded-xl" />
+          <Bone className="h-4 w-28" />
+          <Bone className="h-5 w-16 rounded-full" />
+        </div>
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-5">
+          <div className="grid gap-1.5">
+            <Bone className="h-6 w-14" />
+            <Bone className="h-3 w-10" />
+          </div>
+          <div className="flex min-w-0 flex-col items-center gap-1.5">
+            <Bone className="h-3 w-12" />
+            <span className="relative h-px w-full border-t border-dashed border-border">
+              <Plane className="absolute top-1/2 left-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 bg-card text-muted-foreground/50" />
+            </span>
+            <Bone className="h-3 w-14" />
+          </div>
+          <div className="grid justify-items-end gap-1.5">
+            <Bone className="h-6 w-14" />
+            <Bone className="h-3 w-10" />
+          </div>
+        </div>
+        <Bone className="h-3 w-20" />
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+        <div className="grid gap-1.5 sm:justify-items-end">
+          <Bone className="h-7 w-24" />
+          <Bone className="h-3 w-16" />
+        </div>
+        <Bone className="h-10 w-32 rounded-xl sm:w-36" />
+      </div>
     </div>
   );
 }

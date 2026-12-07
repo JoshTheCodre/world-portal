@@ -54,6 +54,23 @@ describe("the flights page before a search", () => {
     ).toBeInTheDocument();
   });
 
+  it("groups the popular routes into Nigeria and abroad", () => {
+    renderSearch();
+
+    const local = screen.getByRole("list", { name: "Within Nigeria" });
+    const abroad = screen.getByRole("list", { name: "International" });
+    expect(
+      within(local).getByRole("button", { name: "Search flights from Lagos to Abuja" }),
+    ).toBeInTheDocument();
+    expect(
+      within(abroad).getByRole("button", {
+        name: "Search flights from Lagos to London",
+      }),
+    ).toBeInTheDocument();
+    expect(within(local).queryByRole("button", { name: /to London/ })).toBeNull();
+    expect(within(abroad).queryByRole("button", { name: /to Abuja/ })).toBeNull();
+  });
+
   it("fills From and To from a popular route and moves on to the dates", () => {
     renderSearch();
 

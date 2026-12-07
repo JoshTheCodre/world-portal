@@ -79,6 +79,8 @@
   --secondary-foreground: var(--ink-900);
   --muted: var(--ink-100);
   --muted-foreground: var(--ink-500);
+  /* The band of light that sweeps a loading placeholder (.shimmer). */
+  --shimmer: color-mix(in oklab, var(--background) 80%, transparent);
   --accent: var(--cyan-500);
   --accent-foreground: #04263a;
 
@@ -200,6 +202,7 @@
   --secondary-foreground: #f4f5f6;
   --muted: #1d2024;
   --muted-foreground: #9aa0a6;
+  --shimmer: color-mix(in oklab, var(--foreground) 9%, transparent);
   --accent: var(--cyan-400);
   --accent-foreground: #04263a;
 
@@ -820,6 +823,47 @@ html.dark[data-palette="worldstreet"] {
       var(--border) 80%,
       transparent
     );
+  }
+
+  /*
+   * Loading shimmer: a soft band of light sweeps across a placeholder, like
+   * light across a mirror. Put it on the placeholder card; its blocks stay
+   * plain `bg-muted`. `--shimmer-delay` staggers cards in a list. Under
+   * reduced motion there is no band and the card simply holds still.
+   */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 25%,
+      var(--shimmer) 50%,
+      transparent 75%
+    );
+    transform: translateX(-100%);
+    animation: shimmer-sweep 1.6s ease-in-out infinite;
+    animation-delay: var(--shimmer-delay, 0s);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes shimmer-sweep {
+  to {
+    transform: translateX(100%);
   }
 }
 
