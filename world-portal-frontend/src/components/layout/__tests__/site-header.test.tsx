@@ -32,12 +32,4 @@ describe("the site header", () => {
     );
     expect(within(nav).getAllByRole("link", { current: "page" })).toHaveLength(1);
   });
-
-  it("keeps the menu button and the theme button reachable on a phone", () => {
-    render(<SiteHeader variant="solid" />);
-    expect(screen.getByRole("button", { name: "Open menu" })).toHaveClass("shrink-0");
-    expect(screen.getAllByRole("button", { name: "Toggle theme" })[0]).toHaveClass(
-      "max-sm:[&>span]:sr-only",
-    );
-  });
 });

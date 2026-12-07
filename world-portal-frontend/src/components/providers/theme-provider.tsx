@@ -8,8 +8,12 @@ export function ThemeProvider({
 }: React.ComponentProps<typeof NextThemesProvider>) {
   return (
     <NextThemesProvider
-      attribute="class"
-      defaultTheme="system"
+      // `class` drives this app's own `.dark` tokens; `data-theme` drives the
+      // design system's (src/ds), which reads data-theme="light|dark".
+      attribute={["class", "data-theme"]}
+      // Light is the site's face (Owen, 2026-11-08). The toggle still offers
+      // dark and system.
+      defaultTheme="light"
       enableSystem={true}
       disableTransitionOnChange
       // Our own key: localhost:3000 is shared with other local projects, and a

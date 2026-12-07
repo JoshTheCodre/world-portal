@@ -150,6 +150,9 @@ export function FlightSearch() {
     [params],
   );
   const searchId = params.get("search");
+  // The home page's search counts children but can't ask their ages, so it
+  // sends `edit=1`: the form opens for them rather than searching without.
+  const editFirst = params.get("edit") === "1";
   const start = useStartFlightSearch();
   const results = useFlightSearch(searchId);
   const search = results.data;
@@ -157,7 +160,7 @@ export function FlightSearch() {
   const [sort, setSort] = React.useState<Sort>("cheapest");
   const [stops, setStops] = React.useState<Stops>("any");
   // A search in the URL shows its summary; a fresh visit shows the form.
-  const [editing, setEditing] = React.useState(!initial);
+  const [editing, setEditing] = React.useState(!initial || editFirst);
   // Nothing searched yet: the full hero, the promises, routes and questions.
   const landing = !initial && !searchId && !start.isPending;
 
@@ -197,11 +200,11 @@ export function FlightSearch() {
   // A shared link with a route but no search id searches once on arrival.
   const ran = React.useRef(false);
   React.useEffect(() => {
-    if (ran.current || !initial || searchId) return;
+    if (ran.current || !initial || searchId || editFirst) return;
     ran.current = true;
     const parsed = flightSearchSchema.safeParse(initial);
     if (parsed.success) run(parsed.data);
-  }, [initial, searchId, run]);
+  }, [initial, searchId, editFirst, run]);
 
   // A form that can't be sent opens up, so its errors are seen.
   const submit = form.handleSubmit(

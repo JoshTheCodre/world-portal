@@ -1,34 +1,39 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Logo } from "@/components/common/logo";
 
-const srcOf = (container: HTMLElement) =>
-  decodeURIComponent(container.querySelector("img")?.getAttribute("src") ?? "");
-
 describe("Logo", () => {
-  it("ships a gold copy of each logo file", () => {
-    for (const file of ["logo-gold.png", "logo-gold-light.png"]) {
-      expect(existsSync(join(process.cwd(), "public/images", file))).toBe(true);
-    }
+  it("is one inline SVG under the site's name, not an image file", () => {
+    const { container } = render(<Logo />);
+
+    expect(screen.getByRole("link", { name: "E-Embassy" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("img")).toBeNull();
   });
 
-  it("stays blue unless the admin asks for gold", () => {
-    expect(srcOf(render(<Logo tone="dark" />).container)).toContain("/images/logo.png");
-    expect(srcOf(render(<Logo tone="light" />).container)).toContain(
-      "/images/logo-light.png",
+  it("gives every copy its own gradient ids, so a hidden copy can't blank another", () => {
+    const { container } = render(
+      <>
+        <Logo />
+        <Logo />
+      </>,
     );
+    const ids = [...container.querySelectorAll("linearGradient")].map((g) => g.id);
+
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("uses the gold swoosh, in the right tone, for WorldStreet gold", () => {
-    expect(srcOf(render(<Logo tone="dark" gold />).container)).toContain(
-      "/images/logo-gold.png",
+  it("draws the wings from the brand ramp, so the admin's gold palette recolours them", () => {
+    const { container } = render(<Logo gold />);
+    const stops = [...container.querySelectorAll("stop")].map(
+      (s) => s.getAttribute("style") ?? "",
     );
-    expect(srcOf(render(<Logo tone="light" gold />).container)).toContain(
-      "/images/logo-gold-light.png",
-    );
+
+    expect(stops.some((s) => s.includes("var(--brand-600)"))).toBe(true);
   });
 });

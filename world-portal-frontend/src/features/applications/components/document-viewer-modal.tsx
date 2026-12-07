@@ -77,7 +77,16 @@ export function DocumentViewerModal({ label, url: suppliedUrl }: Props) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-4xl overflow-hidden border-border/80 bg-background/95 p-6 backdrop-blur-2xl sm:max-w-4xl">
+      <DialogContent
+        className="max-w-4xl overflow-hidden border-border/80 bg-background/95 p-6 backdrop-blur-2xl sm:max-w-4xl"
+        // Radix skips links when it picks the first thing to focus, which put
+        // focus inside the PDF iframe — and a key pressed in an iframe never
+        // reaches the dialog, so Escape stopped closing it. Focus the dialog.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}
+      >
         <DialogHeader className="flex flex-row items-center justify-between border-b border-border/60 pr-8 pb-4">
           <div>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
