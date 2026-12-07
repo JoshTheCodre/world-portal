@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   Pencil,
   Plane,
@@ -71,7 +73,13 @@ import {
   sortOffers,
   totalMinutes,
 } from "@/features/flights/results";
-import { type TripKind, tripKind } from "@/features/flights/trip-kind";
+import {
+  fitsScope,
+  TRIP_SCOPES,
+  type TripKind,
+  tripKind,
+  type TripScope,
+} from "@/features/flights/trip-kind";
 import type {
   FlightOffer,
   FlightSearch as FlightSearchView,
@@ -139,6 +147,18 @@ const sortLabel: Record<Sort, string> = {
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError || error instanceof Error ? error.message : fallback;
 
+/** Flights on one page of results. */
+const PAGE_SIZE = 10;
+
+/** A choice pill: the trip type, and All / Local / International. */
+const pill = (active: boolean) =>
+  cn(
+    "h-9 rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    active
+      ? "border-primary/40 bg-primary/10 text-primary"
+      : "border-transparent bg-muted text-muted-foreground hover:text-foreground",
+  );
+
 /**
  * Search flights, then pick one. The page opens on a photo hero with the
  * search card over it, and under that the promises, popular routes and
@@ -164,6 +184,11 @@ export function FlightSearch() {
   const [roundTrip, setRoundTrip] = React.useState(Boolean(initial?.returnDate));
   const [sort, setSort] = React.useState<Sort>("cheapest");
   const [stops, setStops] = React.useState<Stops>("any");
+  // All / Local / International: filters the results, like Stops.
+  const [scope, setScope] = React.useState<TripScope>("all");
+  // The page of results on screen, for the list it was chosen on. Another
+  // search, sort or filter is another list, so it starts at page 1.
+  const [paging, setPaging] = React.useState({ list: "", page: 0 });
   // A search in the URL shows its summary; a fresh visit shows the form.
   const [editing, setEditing] = React.useState(!initial || editFirst);
   // Nothing searched yet: the full hero, the promises, routes and questions.
@@ -232,11 +257,29 @@ export function FlightSearch() {
   const filtered = React.useMemo(
     () =>
       (search?.status === "complete" ? search.offers : []).filter(
-        (o) => stops === "any" || maxStops(o) <= Number(stops),
+        (o) => (stops === "any" || maxStops(o) <= Number(stops)) && fitsScope(o, scope),
       ),
-    [search, stops],
+    [search, stops, scope],
   );
+  // Flights the Local / International filter alone hid, to say so.
+  const hiddenByScope =
+    scope !== "all" &&
+    filtered.length === 0 &&
+    (search?.status === "complete" ? search.offers : []).some(
+      (o) => stops === "any" || maxStops(o) <= Number(stops),
+    );
   const offers = React.useMemo(() => sortOffers(filtered, sort), [filtered, sort]);
+  const pageCount = Math.max(1, Math.ceil(offers.length / PAGE_SIZE));
+  const list = `${search?.id ?? ""}|${sort}|${stops}|${scope}`;
+  const page = paging.list === list ? Math.min(paging.page, pageCount - 1) : 0;
+  const shown = offers.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const goToPage = (next: number) => {
+    setPaging({ list, page: next });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById("flight-results")
+      ?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  };
   const best = React.useMemo(() => bestOf(filtered), [filtered]);
   const chipValue: Record<Sort, string> = {
     cheapest: best.cheapest ? priceText(best.cheapest) : "",
@@ -257,9 +300,9 @@ export function FlightSearch() {
     form.setValue(name as never, value as never, { shouldValidate: isSubmitted });
 
   const swap = () => {
-    const { origin, destination } = form.getValues();
-    set("origin", destination);
-    set("destination", origin);
+    const values = form.getValues();
+    set("origin", values.destination);
+    set("destination", values.origin);
   };
 
   const addReturn = () => {
@@ -325,12 +368,7 @@ export function FlightSearch() {
                   role="radio"
                   aria-checked={roundTrip === option.value}
                   onClick={() => setRoundTrip(option.value)}
-                  className={cn(
-                    "h-9 rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    roundTrip === option.value
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-transparent bg-muted text-muted-foreground hover:text-foreground",
-                  )}
+                  className={pill(roundTrip === option.value)}
                 >
                   {option.label}
                 </button>
@@ -519,7 +557,11 @@ export function FlightSearch() {
         ) : search.status === "failed" ? (
           <SearchAgain message={copy.progress.failed} onClick={() => void submit()} />
         ) : (
-          <section className="grid gap-4" aria-label="Results">
+          <section
+            id="flight-results"
+            className="grid scroll-mt-28 gap-4"
+            aria-label="Results"
+          >
             {!search.priced ? (
               <Alert>
                 <AlertDescription>{copy.results.notPriced}</AlertDescription>
@@ -539,16 +581,41 @@ export function FlightSearch() {
                   </p>
                 ) : null}
               </div>
-              <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
-                <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="any">{copy.results.anyStops}</SelectItem>
-                  <SelectItem value="0">{copy.results.direct}</SelectItem>
-                  <SelectItem value="1">{copy.results.oneStop}</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="radiogroup"
+                  aria-label={copy.results.scope.label}
+                  className="inline-flex rounded-full bg-muted p-1"
+                >
+                  {TRIP_SCOPES.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={scope === option}
+                      onClick={() => setScope(option)}
+                      className={cn(
+                        "h-7 rounded-full px-3 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        scope === option
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {copy.results.scope[option]}
+                    </button>
+                  ))}
+                </div>
+                <Select value={stops} onValueChange={(v) => setStops(v as Stops)}>
+                  <SelectTrigger className="h-9 w-[150px]" aria-label="Stops">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="any">{copy.results.anyStops}</SelectItem>
+                    <SelectItem value="0">{copy.results.direct}</SelectItem>
+                    <SelectItem value="1">{copy.results.oneStop}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {offers.length > 0 ? (
               <div
@@ -584,14 +651,32 @@ export function FlightSearch() {
                 ))}
               </div>
             ) : null}
-            {offers.length === 0 ? (
+            {offers.length === 0 && hiddenByScope ? (
+              <EmptyState
+                icon={PlaneTakeoff}
+                title={copy.results.scopeEmpty(copy.results.scope[scope])}
+                description={copy.results.scopeEmptyBody(
+                  copy.results.scope[scope === "local" ? "international" : "local"],
+                )}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setScope("all")}
+                  >
+                    {copy.results.showAll}
+                  </Button>
+                }
+              />
+            ) : offers.length === 0 ? (
               <EmptyState
                 icon={PlaneTakeoff}
                 title={copy.results.emptyTitle}
                 description={copy.results.empty}
               />
             ) : (
-              offers.map((offer) => (
+              shown.map((offer) => (
                 <OfferCard
                   key={offer.id}
                   offer={offer}
@@ -601,6 +686,14 @@ export function FlightSearch() {
                 />
               ))
             )}
+            {pageCount > 1 ? (
+              <ResultsPager
+                page={page}
+                pageCount={pageCount}
+                total={offers.length}
+                onPage={goToPage}
+              />
+            ) : null}
           </section>
         )}
       </FlightsHero>
@@ -713,6 +806,74 @@ function SearchSummary({
         </p>
       ) : null}
     </section>
+  );
+}
+
+/** Previous, the page numbers (from sm) and Next, under the results. */
+function ResultsPager({
+  page,
+  pageCount,
+  total,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  total: number;
+  onPage: (page: number) => void;
+}) {
+  const text = copy.results.pages;
+  return (
+    <nav
+      aria-label={text.label}
+      className="flex flex-wrap items-center justify-between gap-3 pt-1"
+    >
+      <p
+        className="text-[12.5px] text-muted-foreground tabular-nums"
+        aria-live="polite"
+      >
+        {text.showing(
+          page * PAGE_SIZE + 1,
+          Math.min(total, (page + 1) * PAGE_SIZE),
+          total,
+        )}
+      </p>
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page === 0}
+          onClick={() => onPage(page - 1)}
+        >
+          <ChevronLeft className="size-4" />
+          {text.previous}
+        </Button>
+        {Array.from({ length: pageCount }, (_, i) => (
+          <Button
+            key={i}
+            type="button"
+            variant={i === page ? "primary" : "ghost"}
+            size="sm"
+            aria-label={text.page(i + 1)}
+            aria-current={i === page ? "page" : undefined}
+            onClick={() => onPage(i)}
+            className="hidden min-w-9 px-0 tabular-nums sm:inline-flex"
+          >
+            {i + 1}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page >= pageCount - 1}
+          onClick={() => onPage(page + 1)}
+        >
+          {text.next}
+          <ChevronRight className="size-4" />
+        </Button>
+      </div>
+    </nav>
   );
 }
 

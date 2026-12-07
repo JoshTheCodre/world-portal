@@ -86,7 +86,7 @@ describe("the home page's airport picker", () => {
     expect(searching(list)).toBeNull();
   });
 
-  it("keeps an airport only the API knows once picked, and keeps the trip abroad", async () => {
+  it("keeps an airport only the API knows once picked, and never offers it as To", async () => {
     get.mockResolvedValue([LONDON_CITY]);
     renderSearch();
 
@@ -97,13 +97,24 @@ describe("the home page's airport picker", () => {
       "London LCY",
     );
 
-    // London is in Britain, so no British airport is offered as To, neither
-    // built in nor from the API's answer for "lon" (reused from From).
+    // Another London airport is fine (the results filter local trips);
+    // the one you leave from is not, built in or from the API's answer for
+    // "lon" (reused from From).
     const to = typeInto("To", "lon");
-    expect(option(to, "LHR")).toHaveLength(0);
+    expect(option(to, "LHR")).toHaveLength(1);
     await waitFor(() => expect(searching(to)).toBeNull());
     expect(option(to, "LCY")).toHaveLength(0);
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a trip stay inside Nigeria", async () => {
+    get.mockResolvedValue([]);
+    renderSearch();
+
+    // From is Lagos to start with; Abuja is offered as To, Lagos is not.
+    const to = typeInto("To", "a");
+    expect(option(to, "ABV")).toHaveLength(1);
+    expect(option(to, "LOS")).toHaveLength(0);
   });
 
   it("still offers the built-in airports when the API fails", async () => {

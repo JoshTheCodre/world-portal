@@ -150,6 +150,27 @@ export const flights = {
   },
   results: {
     title: (n: number) => (n === 1 ? "1 flight" : `${n} flights`),
+    /** Filters the results: flights inside one country, or across a border. */
+    scope: {
+      label: "Local or international",
+      all: "All",
+      local: "Local",
+      international: "International",
+    },
+    /** The filter hid every flight in the search. */
+    scopeEmpty: (kind: string) => `No ${kind.toLowerCase()} flights in this search`,
+    scopeEmptyBody: (other: string) =>
+      `Every flight here is ${other.toLowerCase()}. Show all to see them.`,
+    showAll: "Show all flights",
+    /** Results come 10 to a page. */
+    pages: {
+      label: "Result pages",
+      showing: (first: number, last: number, total: number) =>
+        `Showing ${first}–${last} of ${total} flights`,
+      previous: "Previous",
+      next: "Next",
+      page: (n: number) => `Page ${n}`,
+    },
     /** The folded search, above the results. */
     summary: {
       oneWay: "One way",

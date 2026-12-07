@@ -22,6 +22,8 @@ const { FlightSearch } = await import("@/features/flights/components/flight-sear
 const { BookingTracker } =
   await import("@/features/flights/components/flight-booking-detail");
 
+const ACCRA = { iataCode: "ACC", name: "Kotoka International", city: "Accra" };
+
 const direct = (id: string, total: string, departAt: string, minutes: number) =>
   makeOffer({
     id,
@@ -127,6 +129,103 @@ describe("the results page", () => {
     const cards = loading?.querySelectorAll(".shimmer") ?? [];
     expect(cards).toHaveLength(3);
     for (const card of cards) expect(card).toHaveAttribute("aria-hidden");
+  });
+
+  it("shows ten flights a page, and a new sort starts again at page 1", async () => {
+    const many = makeSearch({
+      offers: Array.from({ length: 23 }, (_, i) =>
+        direct(`o${i}`, `${100 + i}.00`, "2099-12-20T09:00:00", 60 + i),
+      ),
+    });
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.startsWith("/flights/searches/") ? many : []),
+    );
+    renderSearch();
+
+    const pages = await screen.findByRole("navigation", { name: "Result pages" });
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+    expect(pages).toHaveTextContent("Showing 1–10 of 23 flights");
+    expect(within(pages).getByRole("button", { name: "Previous" })).toBeDisabled();
+
+    fireEvent.click(within(pages).getByRole("button", { name: "Next" }));
+    expect(pages).toHaveTextContent("Showing 11–20 of 23 flights");
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent("$110.00");
+
+    fireEvent.click(within(pages).getByRole("button", { name: "Page 3" }));
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(within(pages).getByRole("button", { name: "Page 3" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(pages).getByRole("button", { name: "Next" })).toBeDisabled();
+
+    const sorts = screen.getByRole("group", { name: "Sort flights" });
+    fireEvent.click(within(sorts).getByRole("button", { name: /Fastest/ }));
+    expect(pages).toHaveTextContent("Showing 1–10 of 23 flights");
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+  });
+
+  it("filters the results to local or international flights", async () => {
+    const viaAccra = makeOffer({
+      id: "via-acc",
+      total: "90.00",
+      slices: [
+        makeSlice([
+          makeSegment({ destination: ACCRA }),
+          makeSegment({ origin: ACCRA, departAt: "2099-12-20T11:00:00" }),
+        ]),
+      ],
+    });
+    const mixed = makeSearch({ offers: [...search.offers, viaAccra] });
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.startsWith("/flights/searches/") ? mixed : []),
+    );
+    renderSearch();
+
+    const filter = await screen.findByRole("radiogroup", {
+      name: "Local or international",
+    });
+    expect(within(filter).getByRole("radio", { name: "All" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+
+    // A connection in Accra makes that flight international.
+    fireEvent.click(within(filter).getByRole("radio", { name: "International" }));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article")).toHaveTextContent("$90.00");
+
+    fireEvent.click(within(filter).getByRole("radio", { name: "Local" }));
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  it("says when the filter hides every flight, and shows them all again", async () => {
+    renderSearch();
+
+    const filter = await screen.findByRole("radiogroup", {
+      name: "Local or international",
+    });
+    fireEvent.click(within(filter).getByRole("radio", { name: "International" }));
+
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByText("No international flights in this search")).toBeVisible();
+    expect(
+      screen.getByText("Every flight here is local. Show all to see them."),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all flights" }));
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(within(filter).getByRole("radio", { name: "All" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("shows no page buttons for ten flights or fewer", async () => {
+    renderSearch();
+    await screen.findByRole("group", { name: "Sort flights" });
+    expect(screen.queryByRole("navigation", { name: "Result pages" })).toBeNull();
   });
 
   it("shows each sort's best value and re-sorts on a tap", async () => {

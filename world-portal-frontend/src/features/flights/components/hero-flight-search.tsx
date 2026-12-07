@@ -234,20 +234,14 @@ export function FlightSearch({
               icon={<PlaneTakeoff className={ICON} />}
               value={search.from}
               selected={fromAirport}
-              exclude={toAirport?.country}
+              other={toAirport}
               placeholder="Flying from"
               className={cn("max-sm:border-b max-sm:pr-14", ROW)}
               open={panel === "from"}
               onOpenChange={(o) => openPanel(o ? "from" : null)}
               onChange={(picked) => {
                 remember(picked);
-                update({
-                  from: picked.code,
-                  // A trip abroad: the same country on both ends clears the other.
-                  ...(picked.country && picked.country === toAirport?.country
-                    ? { to: "" }
-                    : {}),
-                });
+                update({ from: picked.code });
               }}
             />
             <AirportField
@@ -255,7 +249,7 @@ export function FlightSearch({
               icon={<PlaneLanding className={ICON} />}
               value={search.to}
               selected={toAirport}
-              exclude={fromAirport?.country}
+              other={fromAirport}
               placeholder="Where to?"
               className="max-sm:pr-14"
               open={panel === "to"}
@@ -396,7 +390,7 @@ function AirportField({
   value,
   selected,
   onChange,
-  exclude,
+  other,
   placeholder,
   open,
   onOpenChange,
@@ -409,7 +403,11 @@ function AirportField({
   selected?: Airport;
   /** Returns true when it opened the next picker. */
   onChange: (airport: Airport) => boolean | void;
-  exclude?: string;
+  /**
+   * The airport at the other end, never offered here. Local and
+   * international trips are both allowed: the results filter them.
+   */
+  other?: Airport;
   placeholder: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -427,19 +425,16 @@ function AirportField({
   // An answer for what was typed a moment ago still fits while the same word
   // is being typed; anything else waits for its own answer.
   const fits = typed.toLowerCase().startsWith(asked.toLowerCase());
-  const builtIn = React.useMemo(
-    () => searchAirports(query, exclude).slice(0, 60),
-    [query, exclude],
-  );
-  const results = React.useMemo(
-    () =>
-      withApiAirports(
-        builtIn,
-        fits && api.data ? api.data.map(airportFromPlace) : [],
-        exclude,
-      ),
-    [builtIn, fits, api.data, exclude],
-  );
+  const otherCode = other?.code;
+  const results = React.useMemo(() => {
+    const builtIn = searchAirports(query)
+      .filter((a) => a.code !== otherCode)
+      .slice(0, 60);
+    return withApiAirports(
+      builtIn,
+      fits && api.data ? api.data.map(airportFromPlace) : [],
+    ).filter((a) => a.code !== otherCode);
+  }, [query, otherCode, fits, api.data]);
   const looking =
     flightsEnabled && open && typed.length >= 2 && (asked !== typed || api.isFetching);
 
