@@ -1,7 +1,7 @@
 import { ArrowUpRight, RefreshCw, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { WORLDSTREET_URL } from "@/config/auth";
+import { WORLDSTREET_TOPUP_URL } from "@/config/auth";
 import { flights as copy } from "@/content/flights";
 
 /**
@@ -42,7 +42,7 @@ export function LowBalanceCard({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <a href={WORLDSTREET_URL} target="_blank" rel="noopener noreferrer">
+          <a href={WORLDSTREET_TOPUP_URL} target="_blank" rel="noopener noreferrer">
             {text.topUp}
             <ArrowUpRight className="size-4" aria-hidden />
             <span className="sr-only"> {text.newTab}</span>
