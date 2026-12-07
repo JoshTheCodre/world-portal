@@ -82,15 +82,17 @@ export const flights = {
     routesLead: "Popular",
     routesAccent: "routes",
     routesBody: "Pick a route, then choose your dates.",
+    /** Popular routes are grouped by whether they leave the country. */
+    routeGroups: { local: "Within Nigeria", international: "International" },
     route: (from: string, to: string) => `Search flights from ${from} to ${to}`,
     routes: [
       { from: "LOS", fromCity: "Lagos", to: "ABV", toCity: "Abuja" },
       { from: "LOS", fromCity: "Lagos", to: "PHC", toCity: "Port Harcourt" },
+      { from: "LOS", fromCity: "Lagos", to: "KAN", toCity: "Kano" },
+      { from: "ABV", fromCity: "Abuja", to: "ENU", toCity: "Enugu" },
       { from: "LOS", fromCity: "Lagos", to: "ACC", toCity: "Accra" },
       { from: "LOS", fromCity: "Lagos", to: "LHR", toCity: "London" },
       { from: "LOS", fromCity: "Lagos", to: "DXB", toCity: "Dubai" },
-      { from: "LOS", fromCity: "Lagos", to: "JNB", toCity: "Johannesburg" },
-      { from: "ABV", fromCity: "Abuja", to: "LHR", toCity: "London" },
       { from: "LOS", fromCity: "Lagos", to: "JFK", toCity: "New York" },
     ],
     faqLead: "Flights,",
@@ -124,6 +126,8 @@ export const flights = {
   },
   progress: {
     title: "Asking the airlines",
+    /** Read out while the placeholder flights shimmer. */
+    loading: "Loading flights…",
     body: "Fares come back from many airlines at once. This usually takes under a minute.",
     /**
      * LetsFG's progress line is written for developers ("49 offers so far,
@@ -159,6 +163,16 @@ export const flights = {
           .join(", "),
       change: "Change search",
       close: "Close",
+      /** Whether the trip leaves the country, beside the route. */
+      kind: { local: "Local flight", international: "International" },
+      within: (country: string) => `within ${country}`,
+      between: (from: string, to: string) => `${from} to ${to}`,
+      /** International trips only. The passport is a guess, so it is asked. */
+      visaFree: (from: string, to: string) =>
+        `Passport from ${from}? No visa needed for ${to}.`,
+      visaNeeded: (from: string, to: string) =>
+        `Passport from ${from}? ${to} needs a visa or travel approval.`,
+      visaCheck: "Check and apply",
     },
     sortBy: "Sort flights",
     /** Tags on the single cheapest and fastest flight in the list. */

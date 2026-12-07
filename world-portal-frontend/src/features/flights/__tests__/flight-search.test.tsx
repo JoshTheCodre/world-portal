@@ -68,6 +68,11 @@ describe("the results page", () => {
     await waitFor(() => expect(summary).toHaveTextContent("Lagos (LOS)"));
     expect(summary).toHaveTextContent("Abuja (ABV)");
     expect(summary).toHaveTextContent("Sun 20 Dec · One way · 1 adult · Economy");
+    expect(within(summary).getByText("Local flight")).toHaveAttribute(
+      "data-trip-kind",
+      "local",
+    );
+    expect(summary).not.toHaveTextContent(/visa/i);
     expect(screen.getByRole("form", { name: "Search flights" })).toHaveClass("hidden");
 
     fireEvent.click(within(summary).getByRole("button", { name: "Change search" }));
@@ -77,6 +82,51 @@ describe("the results page", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("form", { name: "Search flights" })).toHaveClass("hidden");
+  });
+
+  it("marks a trip abroad as international and says what the visa takes", () => {
+    params.current = new URLSearchParams(
+      `from=LOS&to=LHR&depart=2099-12-20&adults=1&search=${search.id}`,
+    );
+    renderSearch();
+
+    const summary = screen.getByRole("region", { name: "Change search" });
+    expect(within(summary).getByText("International")).toHaveAttribute(
+      "data-trip-kind",
+      "international",
+    );
+    expect(summary).toHaveTextContent("Nigeria to United Kingdom");
+    expect(summary).toHaveTextContent(
+      "Passport from Nigeria? United Kingdom needs a visa or travel approval.",
+    );
+    expect(
+      within(summary).getByRole("link", { name: "Check and apply" }),
+    ).toHaveAttribute("href", "/apply");
+  });
+
+  it("says when no visa is needed for a trip abroad", () => {
+    params.current = new URLSearchParams(
+      `from=LOS&to=ACC&depart=2099-12-20&adults=1&search=${search.id}`,
+    );
+    renderSearch();
+
+    const summary = screen.getByRole("region", { name: "Change search" });
+    expect(summary).toHaveTextContent(
+      "Passport from Nigeria? No visa needed for Ghana.",
+    );
+    expect(within(summary).queryByRole("link", { name: "Check and apply" })).toBeNull();
+  });
+
+  it("shows flight-shaped loading cards that shimmer while results load", () => {
+    get.mockImplementation(() => new Promise(() => {}));
+    const { container } = renderSearch();
+
+    const loading = container.querySelector("[data-flight-skeleton]");
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(loading).toHaveTextContent("Loading flights…");
+    const cards = loading?.querySelectorAll(".shimmer") ?? [];
+    expect(cards).toHaveLength(3);
+    for (const card of cards) expect(card).toHaveAttribute("aria-hidden");
   });
 
   it("shows each sort's best value and re-sorts on a tap", async () => {
