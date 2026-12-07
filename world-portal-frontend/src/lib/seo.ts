@@ -3,6 +3,13 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import { absoluteUrl } from "@/lib/utils";
 
+/**
+ * What a shared link shows when a page has no picture of its own: the logo
+ * tile alone (app/icon.png), the same square WhatsApp shows for the app.
+ * Square, so X gets its small "summary" card rather than a cropped banner.
+ */
+export const SHARE_LOGO = { url: "/icon.png", width: 512, height: 512 } as const;
+
 type SeoInput = {
   title?: string;
   description?: string;
@@ -27,15 +34,12 @@ export function buildMetadata({
   // The social cards get the fully-resolved string, since no template runs there.
   const resolvedTitle = title ? `${title} | ${siteConfig.name}` : siteConfig.name;
   // Always named. A page's `openGraph` replaces the root layout's whole, so
-  // leaving `images` out dropped app/opengraph-image.tsx and link previews
-  // (WhatsApp, X, Slack) showed no picture.
+  // leaving `images` out lost the picture and link previews (WhatsApp, X,
+  // Slack) showed none.
   const images = [
-    {
-      url: absoluteUrl(image ?? "/opengraph-image"),
-      width: 1200,
-      height: 630,
-      alt: resolvedTitle,
-    },
+    image
+      ? { url: absoluteUrl(image), width: 1200, height: 630, alt: resolvedTitle }
+      : { ...SHARE_LOGO, url: absoluteUrl(SHARE_LOGO.url), alt: siteConfig.name },
   ];
 
   return {
@@ -55,7 +59,7 @@ export function buildMetadata({
       images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: image ? "summary_large_image" : "summary",
       title: resolvedTitle,
       description,
       images,
