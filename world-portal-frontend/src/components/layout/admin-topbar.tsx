@@ -50,7 +50,9 @@ export function AdminTopbar({ user }: { user: ClientAdminUser }) {
     <>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
         <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
-          <Drawer open={navOpen} onOpenChange={setNavOpen} direction="left">
+          {/* autoFocus: vaul leaves focus on the trigger by default, so a keyboard
+              user opened the menu and stayed behind it. */}
+          <Drawer open={navOpen} onOpenChange={setNavOpen} direction="left" autoFocus>
             <DrawerTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Open navigation">
                 <Menu />

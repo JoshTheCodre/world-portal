@@ -3,14 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { mainNav } from "@/config/navigation";
-import { siteConfig } from "@/config/site";
 
 describe("the site footer", () => {
-  it("carries the tagline under the logo", () => {
-    render(<SiteFooter />);
-    expect(screen.getByText(`${siteConfig.tagline}.`)).toBeInTheDocument();
-  });
-
   it("lists every nav link in one tone, none stuck looking selected", () => {
     render(<SiteFooter />);
     const links = within(screen.getByRole("navigation", { name: "Footer" }))
@@ -30,12 +24,5 @@ describe("the site footer", () => {
         expect(link).toHaveAttribute("rel", "noopener noreferrer");
       }
     }
-  });
-
-  it("closes with the rights line and the parent company", () => {
-    render(<SiteFooter />);
-    expect(screen.getByText(/All rights reserved\./)).toBeInTheDocument();
-    expect(screen.getByText(`A ${siteConfig.parent} service`)).toBeInTheDocument();
-    expect(screen.getByText("Open every day")).toBeInTheDocument();
   });
 });

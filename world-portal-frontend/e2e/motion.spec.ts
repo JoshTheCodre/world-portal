@@ -8,13 +8,18 @@ import { expect, test } from "@playwright/test";
 test.describe("motion", () => {
   test("the WebGL layers mount once the browser is idle", async ({ page }) => {
     await page.goto("/");
-    // Hero: one layer only — the displacement shader over the photograph.
+    // Hero: one layer only — the folding paper plane.
     await expect(page.locator("section").first().locator("canvas")).toHaveCount(1, {
       timeout: 15000,
     });
   });
 
   test("the hero forecast card survives the intro animation", async ({ page }) => {
+    // From lg the flight search takes the card's place, and on phones the
+    // booking sheet does (2026-11-09); tablets with reduced motion still show
+    // it with the copy.
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     // The card is revealed from autoAlpha:0 — this guards that the tween always
     // finishes, whatever the ticker does.

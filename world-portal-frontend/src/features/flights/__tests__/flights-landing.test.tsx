@@ -7,11 +7,12 @@ import type * as ApiClient from "@/lib/api-client";
 import { makeOffer, makeSearch } from "./fixtures";
 
 const get = vi.hoisted(() => vi.fn());
+const post = vi.hoisted(() => vi.fn());
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 vi.mock("@/lib/api-client", async (original) => ({
   ...(await original<typeof ApiClient>()),
-  internalApi: { get, post: vi.fn() },
+  internalApi: { get, post },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -34,6 +35,7 @@ const field = (name: string) => screen.getByRole("combobox", { name });
 beforeEach(() => {
   params.current = new URLSearchParams();
   get.mockReset();
+  post.mockReset();
   get.mockResolvedValue([]);
 });
 
@@ -108,6 +110,23 @@ describe("the flights page before a search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove an adult" }));
     expect(screen.getByRole("button", { name: "Remove an adult" })).toBeDisabled();
     expect(trigger).toHaveTextContent("1 adult, 1 child, 1 infant · Business");
+  });
+});
+
+describe("the flights page opened from the home page with children", () => {
+  it("opens the form for their ages instead of searching without them", () => {
+    params.current = new URLSearchParams(
+      "from=LOS&to=LHR&depart=2099-12-20&return=2099-12-27&adults=2&cabin=economy&edit=1",
+    );
+    renderSearch();
+
+    expect(screen.getByRole("form", { name: "Search flights" })).not.toHaveClass(
+      "hidden",
+    );
+    // The airport box may show the city once it is known; the code is there.
+    expect((field("From") as HTMLInputElement).value).toContain("LOS");
+    expect((field("To") as HTMLInputElement).value).toContain("LHR");
+    expect(post).not.toHaveBeenCalled();
   });
 });
 
