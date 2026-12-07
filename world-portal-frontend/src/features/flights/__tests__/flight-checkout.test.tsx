@@ -176,6 +176,8 @@ describe("a short wallet", () => {
     expect(screen.getByText("You need $98.70")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     const topUp = screen.getByRole("link", { name: /Add money in WorldStreet/ });
+    // The WorldStreet dashboard, where the wallet is, not the hub's home page.
+    expect(topUp).toHaveAttribute("href", "https://worldstreetgold.com/welcome");
     expect(topUp).toHaveAttribute("target", "_blank");
     expect(topUp).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByLabelText("First and middle names")).toHaveValue("Ada");

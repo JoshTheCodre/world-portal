@@ -84,6 +84,13 @@ const clientSchema = z.object({
   NEXT_PUBLIC_CLERK_SIGN_UP_URL: z
     .url()
     .default("https://www.worldstreetgold.com/register"),
+  /**
+   * Where a short wallet goes to add money: the WorldStreet dashboard, not
+   * the hub's home page. Flights' "Add money in WorldStreet" opens it.
+   */
+  NEXT_PUBLIC_WORLDSTREET_TOPUP_URL: z
+    .url()
+    .default("https://worldstreetgold.com/welcome"),
 });
 
 const serverShape = z.object({
@@ -222,6 +229,7 @@ const clientEnv = clientSchema.safeParse(
     NEXT_PUBLIC_WORLDSTREET_URL: process.env.NEXT_PUBLIC_WORLDSTREET_URL,
     NEXT_PUBLIC_CLERK_SIGN_IN_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL,
     NEXT_PUBLIC_CLERK_SIGN_UP_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL,
+    NEXT_PUBLIC_WORLDSTREET_TOPUP_URL: process.env.NEXT_PUBLIC_WORLDSTREET_TOPUP_URL,
   }),
 );
 

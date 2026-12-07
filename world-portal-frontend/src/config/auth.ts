@@ -11,6 +11,8 @@ import { env } from "@/config/env";
 export const WORLDSTREET_URL = env.NEXT_PUBLIC_WORLDSTREET_URL;
 export const WORLDSTREET_SIGN_IN_URL = env.NEXT_PUBLIC_CLERK_SIGN_IN_URL;
 export const WORLDSTREET_SIGN_UP_URL = env.NEXT_PUBLIC_CLERK_SIGN_UP_URL;
+/** The WorldStreet dashboard, where a short wallet is topped up. */
+export const WORLDSTREET_TOPUP_URL = env.NEXT_PUBLIC_WORLDSTREET_TOPUP_URL;
 
 /**
  * Pages that need a WorldStreet session. Everything else — the landing page,
