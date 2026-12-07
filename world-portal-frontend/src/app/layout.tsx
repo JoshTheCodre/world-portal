@@ -9,7 +9,7 @@ import { WORLDSTREET_SIGN_IN_URL, WORLDSTREET_SIGN_UP_URL } from "@/config/auth"
 import { siteConfig } from "@/config/site";
 import { IconDefs } from "@/ds/components/icon";
 import { fontVariables } from "@/lib/fonts";
-import { organizationJsonLd } from "@/lib/seo";
+import { organizationJsonLd, SHARE_LOGO } from "@/lib/seo";
 
 import "./globals.css";
 
@@ -29,11 +29,13 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
+    images: [{ ...SHARE_LOGO, alt: siteConfig.name }],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
+    images: [{ ...SHARE_LOGO, alt: siteConfig.name }],
   },
   robots: {
     index: true,

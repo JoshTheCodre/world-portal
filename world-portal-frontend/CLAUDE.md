@@ -480,9 +480,11 @@ WorldStreet design system, in E-Embassy's own colours.
   redrawn from the original artwork (the PNGs and
   `E-EMBASSY_MAIN_AW.svg` in `public/images` are raster and now unused),
   and the wordmark is live Manrope text. The wing paths live once in
-  `logo-geometry.ts`, which also feeds the share image. `src/app/icon.png` and
-  `apple-icon.png` are rendered from the same paths (blue tile, white and cyan
-  wings). Each `Logo` takes its gradient ids from `useId`, because a shared id
+  `logo-geometry.ts`. `src/app/icon.png` and `apple-icon.png` are rendered
+  from the same paths (blue tile, white and cyan wings). `icon.png` is also
+  every page's link-preview image (`SHARE_LOGO` in `lib/seo.ts`): the logo
+  alone, as asked on 2026-12-07, not a banner whose centre WhatsApp crops.
+  Each `Logo` takes its gradient ids from `useId`, because a shared id
   resolves to the first copy in the document, and when that copy is hidden
   the wings paint nothing.
 - **Headless screenshots look wrong for glass.** Headless Chrome reports

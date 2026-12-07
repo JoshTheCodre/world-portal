@@ -10,14 +10,15 @@ function firstImage(images: unknown) {
 }
 
 describe("buildMetadata link previews", () => {
-  it("names the site's share image when a page has none of its own", () => {
+  it("shares the logo tile alone when a page has no picture of its own", () => {
     const meta = buildMetadata({ title: "Flights", path: "/flights" });
 
     for (const images of [meta.openGraph?.images, meta.twitter?.images]) {
       const image = firstImage(images);
-      expect(image.url).toBe(absoluteUrl("/opengraph-image"));
-      expect(image).toMatchObject({ width: 1200, height: 630 });
+      expect(image.url).toBe(absoluteUrl("/icon.png"));
+      expect(image).toMatchObject({ width: 512, height: 512 });
     }
+    expect(meta.twitter).toMatchObject({ card: "summary" });
   });
 
   it("uses a page's own image when it has one", () => {
@@ -27,5 +28,6 @@ describe("buildMetadata link previews", () => {
       absoluteUrl("/images/cover.jpg"),
     );
     expect(firstImage(meta.twitter?.images).url).toBe(absoluteUrl("/images/cover.jpg"));
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 });

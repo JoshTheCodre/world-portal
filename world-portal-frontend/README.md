@@ -89,7 +89,6 @@ src/
 │  ├─ (admin)/            # The console — login + the signed-in shell
 │  ├─ api/                # Route handlers (booking, health, admin)
 │  ├─ layout.tsx          # Root layout: fonts, metadata, providers
-│  ├─ opengraph-image.tsx # Dynamically generated OG card
 │  ├─ error.tsx           # Error boundary
 │  ├─ not-found.tsx       # 404
 │  ├─ sitemap.ts robots.ts
